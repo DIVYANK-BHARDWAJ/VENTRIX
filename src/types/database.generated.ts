@@ -1,0 +1,382 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "event_state": {
+                  Row: {
+                    "active_pitch_startup_id": string | null,"id": number,"phase": string,"pitch_ends_at": string | null,"pitch_stage": string,"r1_advance_limit": number,"r1_current_turn": number,"r2_advance_limit": number,"turn_ends_at": string | null,"updated_at": string,"wallets_frozen": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
+                  }
+                  Update: {
+                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_event_state_active_pitch_startup"
+      columns: ["active_pitch_startup_id"]
+isOneToOne: false
+      referencedRelation: "startups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"judge_scores": {
+                  Row: {
+                    "criteria_json": NonNullable<Json>,"id": string,"judge_id": string,"round_section": string,"team_id": string,"total_score": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "criteria_json": NonNullable<Json>,"id"?: string,"judge_id": string,"round_section": string,"team_id": string,"total_score": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "criteria_json"?: NonNullable<Json>,"id"?: string,"judge_id"?: string,"round_section"?: string,"team_id"?: string,"total_score"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "judge_scores_judge_id_fkey"
+      columns: ["judge_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "judge_scores_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"market_events": {
+                  Row: {
+                    "body": string,"event_type": string,"headline": string,"id": string,"published_at": string,"sector_tag": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"event_type": string,"headline": string,"id"?: string,"published_at"?: string,"sector_tag"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"event_type"?: string,"headline"?: string,"id"?: string,"published_at"?: string,"sector_tag"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"offers": {
+                  Row: {
+                    "amount_ec": number,"created_at": string,"id": string,"investor_team_id": string,"rationale_text": string,"requested_equity_pct": number,"status": string,"target_startup_id": string,"target_team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_ec": number,"created_at"?: string,"id"?: string,"investor_team_id": string,"rationale_text": string,"requested_equity_pct": number,"status"?: string,"target_startup_id": string,"target_team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_ec"?: number,"created_at"?: string,"id"?: string,"investor_team_id"?: string,"rationale_text"?: string,"requested_equity_pct"?: number,"status"?: string,"target_startup_id"?: string,"target_team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "offers_investor_team_id_fkey"
+      columns: ["investor_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offers_target_startup_id_fkey"
+      columns: ["target_startup_id"]
+isOneToOne: false
+      referencedRelation: "startups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offers_target_team_id_fkey"
+      columns: ["target_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"full_name": string,"id": string,"system_role": string,"team_id": string | null,"team_role": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"full_name": string,"id": string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"full_name"?: string,"id"?: string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"r1_scenarios": {
+                  Row: {
+                    "ceo_payload": NonNullable<Json>,"cfo_payload": NonNullable<Json>,"cmo_payload": NonNullable<Json>,"cto_payload": NonNullable<Json>,"debrief_summary": string,"duration_sec": number,"resolution_rules": NonNullable<Json>,"scenario_type": string,"title": string,"turn_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ceo_payload": NonNullable<Json>,"cfo_payload": NonNullable<Json>,"cmo_payload": NonNullable<Json>,"cto_payload": NonNullable<Json>,"debrief_summary": string,"duration_sec"?: number,"resolution_rules": NonNullable<Json>,"scenario_type": string,"title": string,"turn_number": number
+                  }
+                  Update: {
+                    "ceo_payload"?: NonNullable<Json>,"cfo_payload"?: NonNullable<Json>,"cmo_payload"?: NonNullable<Json>,"cto_payload"?: NonNullable<Json>,"debrief_summary"?: string,"duration_sec"?: number,"resolution_rules"?: NonNullable<Json>,"scenario_type"?: string,"title"?: string,"turn_number"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"r1_submissions": {
+                  Row: {
+                    "ceo_locked_at": string | null,"cosigned_at": string | null,"cosigned_by": string | null,"created_at": string,"decision_payload": NonNullable<Json>,"id": string,"outcome_deltas": Json | null,"team_id": string,"time_remaining_ms": number,"turn_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload": NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"team_id": string,"time_remaining_ms"?: number,"turn_number": number
+                  }
+                  Update: {
+                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload"?: NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"team_id"?: string,"time_remaining_ms"?: number,"turn_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "r1_submissions_cosigned_by_fkey"
+      columns: ["cosigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "r1_submissions_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "r1_submissions_turn_number_fkey"
+      columns: ["turn_number"]
+isOneToOne: false
+      referencedRelation: "r1_scenarios"
+      referencedColumns: ["turn_number"]
+    }
+                  ]
+                },"startups": {
+                  Row: {
+                    "assessment_band": string | null,"concept_json": NonNullable<Json>,"created_at": string,"deck_url": string | null,"demo_url": string | null,"id": string,"max_equity_pct": number,"min_investment_ec": number,"multiplier": number,"name": string,"post_money_val": number | null,"pre_money_val": number,"remaining_equity_pct": number,"tagline": string | null,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assessment_band"?: string | null,"concept_json": NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct": number,"min_investment_ec": number,"multiplier"?: number,"name": string,"post_money_val"?: never,"pre_money_val": number,"remaining_equity_pct": number,"tagline"?: string | null,"team_id": string
+                  }
+                  Update: {
+                    "assessment_band"?: string | null,"concept_json"?: NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct"?: number,"min_investment_ec"?: number,"multiplier"?: number,"name"?: string,"post_money_val"?: never,"pre_money_val"?: number,"remaining_equity_pct"?: number,"tagline"?: string | null,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "startups_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: true
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "available_ec": number,"created_at": string,"domain": string,"final_portfolio_value": number,"id": string,"name": string,"r1_avg_time_rem_ms": number,"r1_equity": number,"r1_normalized_score": number,"r1_runway": number,"r1_stability": number,"r1_survival_score": number,"r1_users": number,"reserved_ec": number,"status": string,"team_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "available_ec"?: number,"created_at"?: string,"domain": string,"final_portfolio_value"?: number,"id"?: string,"name": string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code": string
+                  }
+                  Update: {
+                    "available_ec"?: number,"created_at"?: string,"domain"?: string,"final_portfolio_value"?: number,"id"?: string,"name"?: string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"transactions_ledger": {
+                  Row: {
+                    "amount_ec": number,"approved_by": string,"created_at": string,"equity_pct": number | null,"id": string,"investor_team_id": string,"notes": string | null,"offer_id": string | null,"target_startup_id": string | null,"tx_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_ec": number,"approved_by"?: string,"created_at"?: string,"equity_pct"?: number | null,"id"?: string,"investor_team_id": string,"notes"?: string | null,"offer_id"?: string | null,"target_startup_id"?: string | null,"tx_type"?: string
+                  }
+                  Update: {
+                    "amount_ec"?: number,"approved_by"?: string,"created_at"?: string,"equity_pct"?: number | null,"id"?: string,"investor_team_id"?: string,"notes"?: string | null,"offer_id"?: string | null,"target_startup_id"?: string | null,"tx_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_ledger_investor_team_id_fkey"
+      columns: ["investor_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_ledger_offer_id_fkey"
+      columns: ["offer_id"]
+isOneToOne: false
+      referencedRelation: "offers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_ledger_target_startup_id_fkey"
+      columns: ["target_startup_id"]
+isOneToOne: false
+      referencedRelation: "startups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            
+          }
+        }
+} as const

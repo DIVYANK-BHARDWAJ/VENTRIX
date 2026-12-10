@@ -1,0 +1,71 @@
+# Product Requirements Document — VENTRIX (Equity Wars Exchange)
+
+**Platform**: VENTRIX | **Competition**: Equity Wars | **Authoritative Source**: `Equity_Wars_Exchange_PRD.pdf` (v1.0, Pages 1–9)
+
+## 1. Functional Requirements (`FR-XXX`)
+
+| ID | Requirement | Classification | PRD Ref |
+| --- | --- | --- | --- |
+| `FR-001` | Support 50+ competing teams with 4 individually authenticated members per team (`CEO`, `CTO`, `CFO`, `CMO`), 6–10 judges, 3–5 admins, and dynamically assigned spectators. | `PRD_REQUIREMENT` | Sec 1–2 (p. 1–2) |
+| `FR-002` | Enforce unique team role claims per team (`UNIQUE (team_id, team_role)`) via `/login` email/password or magic-link auth + Team Code onboarding. | `PRD_REQUIREMENT` | Sec 2, 6, 7 (p. 1, 6, 7) |
+| `FR-003` | Automatically transition eliminated teams (`ELIMINATED_R1`, `ELIMINATED_R2`) to read-only `SPECTATOR` access for Leaderboard, Breaking News ticker, and Round 3 Startup Directory. | `PRD_REQUIREMENT` | Sec 2, 4.1, 4.2 (p. 1, 3, 4) |
+| `FR-004` | Govern UI and API authorization via the `event_state` singleton (`LOBBY` -> `R1_ACTIVE` -> `R1_ELIMINATION_LOCKED` -> `R2_BUILD` -> `R2_JUDGING` -> `R3_ARENA_LIVE` -> `R3_MARKET_FROZEN` -> `RESULTS_PUBLISHED`). | `PRD_REQUIREMENT` | Sec 3, 6 (p. 2, 5) |
+| `FR-005` | Assign each team one of 6 problem domains (`FinTech`, `Healthcare`, `Sustainability`, `Education`, `Smart Cities`, `Agriculture`) and initialize Round 1 vitals: `R_0 = 1,000 EC`, `U_0 = 500`, `S_0 = 100%`, `E_0 = 100%`. | `PRD_REQUIREMENT` | Sec 4.1, 6 (p. 2, 5) |
+| `FR-006` | Execute 8 timed Round 1 turns (90s per turn + 15s automated debrief card) covering Playbook Cards (Turns 1, 2, 4, 6), Capital Allocation Sliders (Turns 3, 7), Predatory Term-Sheet Trap (Turn 5), and Multiplayer Market Shock (Turn 8). | `PRD_REQUIREMENT` | Sec 4.1 (p. 2) |
+| `FR-007` | Require CEO decision lock plus at least one teammate (`CTO`, `CFO`, or `CMO`) Co-Sign before `turn_ends_at`; apply Indecision Penalty (`\Delta R = -150 EC`, `\Delta S = -15%`) on failure. | `PRD_REQUIREMENT` | Sec 4.1 (p. 3) |
+| `FR-008` | Apply deterministic Round 1 per-turn transitions (`R_t`, `U_t`, `S_t`, `E_t` clamped to `[0, 100]` for `S_t` and `E_t`, `[0, \infty)` for `U_t`) and instant mid-round bankruptcy knockout (`R_t <= 0 OR S_t <= 0` -> `ELIMINATED_R1`). | `PRD_REQUIREMENT` | Sec 4.1 (p. 3) |
+| `FR-009` | Rank surviving Round 1 teams descending by `V_R1 = (R_8 + (U_8 * S_8 / 100)) * (E_8 / 100)`, break ties by highest `\bar{T}_rem` (ms), promote Top 12 (`r1_advance_limit`) to `QUALIFIED_R2`, and normalize to 20-pt scale with 10-pt floor (`15.00` if `V_max,top12 = V_min,top12`). | `PRD_REQUIREMENT` | Sec 4.1 (p. 3) |
+| `FR-010` | Provide Round 2 Submission Hub (`/team/build`) for Startup Profile, Prototype/Demo & Pitch Deck URLs, and Financial Offer Declaration (`V_pre > 0`, `E_max` in `1%–49%`, `I_min >= 50 EC`) with live cap-table preview (`V_post`, `I_target`, `E_founder`). | `PRD_REQUIREMENT` | Sec 4.2, 6, 7 (p. 3, 6, 8) |
+| `FR-011` | Provide Round 2 Judge Portal (`/judge/round-2`) with split-screen viewer and 5 digital rubric sliders (Proto 10, Exec 5, Biz 5, Fin 5, Pitch 5 = 30 pts); compute `Score_R2` average and `Cumulative_R2 = Score_R1 + Score_R2`, promoting Top 10 (`r2_advance_limit`) to `QUALIFIED_R3` with clean `1,000 EC` wallets. | `PRD_REQUIREMENT` | Sec 4.2, 7 (p. 3–4, 8) |
+| `FR-012` | Provide Round 3 Arena (`/team/arena`) with 4-tab workspace: Live Stage & Startup Directory with synced `4:00 / 2:00 / 1:00` pitch timer (`PITCH`, `QA`, `NEGOTIATE`, `IDLE`), Investment Panel with mandatory rationale (`>= 15` chars), Founder Deal Room & Equity Register, and Portfolio Dashboard. | `PRD_REQUIREMENT` | Sec 4.3, 6, 7 (p. 4, 6, 8) |
+| `FR-013` | Support Round 3 offer lifecycle (`PENDING`, `COUNTERED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`, `EXPIRED`) and default proportional equity formula `Equity Received (%) = (Invested EC / V_post) * 100` (unless counter-offer negotiated). | `PRD_REQUIREMENT` | Sec 4.3, 6 (p. 4, 6) |
+| `FR-014` | Provide Round 3 Judge Portal (`/judge/round-3`) for Live Pitch (20 pts), Startup Performance (10 pts), Investor Dossier (12 pts), and Final Multiplier (`2.0x`, `1.5x`, `1.0x`, `0.75x`). | `PRD_REQUIREMENT` | Sec 2, 4.3, 7 (p. 1, 4, 8) |
+| `FR-015` | Compute `Portfolio Value_i`, `Portfolio Bonus_i` (0–8), `Score_inv,i` (0–20), `Total Score_i` (100 pts), and 5 automated awards (Equity Wars Champion, Best Startup, Master Investor, Most Innovative Solution, Best Pitch) on `/leaderboard`. | `PRD_REQUIREMENT` | Sec 4.3, 7 (p. 4, 7) |
+| `FR-016` | Provide Admin Control Tower (`/admin/control`, `/admin/market`, `/admin/ledger`) for phase transitions, R1 turn launcher, R3 pitch queue, Breaking News / Market Shock composer, Angel Investor Bonus injector, Wallet Freeze kill switch, audited reversals, and CSV exports. | `PRD_REQUIREMENT` | Sec 2, 7, 8 (p. 2, 8) |
+| `FR-017` | Provide persistent `/team` HUD with Global Phase Badge, Countdown Timer, Breaking News / Market Shock Ticker, and Wallet Pill (`Available EC | Reserved EC`). | `PRD_REQUIREMENT` | Sec 7 (p. 7) |
+
+## 2. Non-Functional Requirements (`NFR-XXX`)
+
+| ID | Requirement | Classification | PRD Ref |
+| --- | --- | --- | --- |
+| `NFR-001` | Sustain 300+ simultaneous WebSocket connections (50–60 teams x 4 members + judges + admins + spectators) with sub-second state synchronization; proposed stress-test target of 500 concurrent users (unverified until load-tested). | `PRD_REQUIREMENT` / `UNVERIFIED_ASSUMPTION` | Sec 1, 5 (p. 1, 5) |
+| `NFR-002` | Emit lightweight Supabase Realtime Broadcast payloads (`phase_changed`, `turn_started`, `market_shock`, `cap_table_updated`) instead of `postgres_changes` on high-write tables, keeping DB CPU under 15%. | `PRD_REQUIREMENT` | Sec 5 (p. 5) |
+| `NFR-003` | Route all Next.js server database queries through Supavisor transaction pooling (port `6543`). | `PRD_REQUIREMENT` | Sec 5 (p. 5) |
+| `NFR-004` | Acquire `SELECT ... FOR UPDATE` row locks in deterministic UUID order and add `0–1500ms` random client jitter on Round 1 auto-submissions at `00:00`. | `PRD_REQUIREMENT` | Sec 5 (p. 5) |
+| `NFR-005` | Build responsive, accessible UI using Next.js 16 (App Router, strict TypeScript), Tailwind CSS, shadcn/ui, Zustand, and Recharts. | `PRD_REQUIREMENT` | Sec 5 (p. 5) |
+| `NFR-006` | Reconcile client Zustand state against an authoritative server snapshot on WebSocket reconnect or browser refresh. | `ENGINEERING_DECISION` | Sec 5, 8 (p. 5, 8) |
+
+## 3. Security Requirements (`SEC-XXX`)
+
+| ID | Requirement | Classification | PRD Ref |
+| --- | --- | --- | --- |
+| `SEC-001` | Require individual authentication (`auth.users`) per participant, judge, and admin; prohibit shared team logins. | `PRD_REQUIREMENT` | Sec 2, 6 (p. 1, 6) |
+| `SEC-002` | Enforce system role (`PARTICIPANT`, `JUDGE`, `ADMIN`), team role (`CEO`, `CTO`, `CFO`, `CMO`), and derived `SPECTATOR` authorization at server and PostgreSQL RLS/RPC layers. | `PRD_REQUIREMENT` | Sec 2, 8 (p. 1–2, 8) |
+| `SEC-003` | Revoke direct `SELECT` on `r1_scenarios` for participants so browser DevTools/Network inspection cannot leak hidden intel or `resolution_rules`. | `PRD_REQUIREMENT` | Sec 6, 8 (p. 6, 8) |
+| `SEC-004` | Serve Round 1 turn payloads strictly via `get_my_turn_view(p_turn)` (`SECURITY DEFINER`) using `auth.uid()` with restricted `search_path` and explicit role/phase checks. | `PRD_REQUIREMENT` | Sec 4.1, 6, 8 (p. 2, 7, 8) |
+| `SEC-005` | Isolate Judge Portal views (`/judge/round-2`, `/judge/round-3`) from live Round 3 investor bid counts and total EC raised. | `PRD_REQUIREMENT` | Sec 1, 2, 8 (p. 1, 8) |
+| `SEC-006` | Keep `SUPABASE_SERVICE_ROLE_KEY` and privileged admin operations exclusively in server environments; validate all untrusted client inputs with Zod. | `ENGINEERING_DECISION` | Sec 5, 8 (p. 5, 8) |
+| `SEC-007` | Classify Round 1 role-split + Co-Sign mechanics as resistance to simple single-player/LLM copy-paste exploits rather than guaranteed AI prevention. | `PRD_REQUIREMENT` | Sec 1, 4.1 (p. 1–3) |
+
+## 4. Financial Integrity Requirements (`FIN-XXX`)
+
+| ID | Requirement | Classification | PRD Ref |
+| --- | --- | --- | --- |
+| `FIN-001` | Maintain strict logical separation between Round 1 startup `r1_runway` (1,000 EC) and Round 3 investment wallets (`available_ec = 1,000`, `reserved_ec = 0`), with zero real-world monetary value. | `PRD_REQUIREMENT` | Sec 1, 4.2, 6 (p. 1, 4, 5–6) |
+| `FIN-002` | Enforce non-negative wallet balances (`available_ec >= 0`, `reserved_ec >= 0`) and equity pool ceilings (`remaining_equity_pct >= 0`, `max_equity_pct` in `(0, 49]`, `min_investment_ec >= 50`) in PostgreSQL. | `PRD_REQUIREMENT` | Sec 1, 6, 8 (p. 1, 6, 8) |
+| `FIN-003` | Enforce hard self-investment bans (`CHECK (investor_team_id <> target_team_id)`) at database and RPC layers. | `PRD_REQUIREMENT` | Sec 1, 6, 8 (p. 1, 7, 8) |
+| `FIN-004` | Execute `place_investment_offer` atomically: verify `R3_ARENA_LIVE` and `wallets_frozen = FALSE`, lock investor row `FOR UPDATE`, verify `available_ec >= p_amount`, move EC to `reserved_ec`, and insert `PENDING` offer. | `PRD_REQUIREMENT` | Sec 4.3, 6 (p. 4, 7) |
+| `FIN-005` | Execute `accept_investment_offer` atomically: lock `offers`, `startups`, and investor `teams` rows `FOR UPDATE`, verify founder ownership and `remaining_equity_pct >= requested_equity_pct`, deduct `reserved_ec` and `remaining_equity_pct`, append to `transactions_ledger`, and broadcast cap-table update. | `PRD_REQUIREMENT` | Sec 4.3, 6 (p. 4, 7) |
+| `FIN-006` | Execute `withdraw_or_reject_offer` atomically: refund `amount_ec` from `reserved_ec` to `available_ec` and set status to `WITHDRAWN` or `REJECTED`. | `PRD_REQUIREMENT` | Sec 6 (p. 7) |
+| `FIN-007` | Execute `freeze_and_reconcile_market` atomically: set `R3_MARKET_FROZEN`, auto-expire all `PENDING` bids, refund all `reserved_ec`, and compute `final_portfolio_value` and normalized scores once multipliers are locked. | `PRD_REQUIREMENT` | Sec 4.3, 6 (p. 4, 7) |
+| `FIN-008` | Maintain `transactions_ledger` as an append-only immutable audit table (`INVESTMENT`, `ADMIN_REVERSAL`, `ANGEL_BONUS`) with `UPDATE`/`DELETE` revoked. | `PRD_REQUIREMENT` | Sec 1, 6 (p. 1, 7) |
+
+## 5. Operational Requirements (`OPS-XXX`)
+
+| ID | Requirement | Classification | PRD Ref |
+| --- | --- | --- | --- |
+| `OPS-001` | Upgrade Supabase to Pro tier ($25/mo) for the event month to support 500 concurrent Realtime connections, daily backups, and zero project pausing. | `PRD_REQUIREMENT` | Sec 5, 9 (p. 5, 9) |
+| `OPS-002` | Embed external Discord Stage / Google Meet link (or LiveKit Cloud) in the Arena header for live pitch audio/video at zero EWE media bandwidth cost. | `PRD_REQUIREMENT` | Sec 5 (p. 5) |
+| `OPS-003` | Provide Admin CSV Export API (`transactions_ledger`, `teams` balances) and Scheduled Google Sheets Sync for outage reconciliation and backups. | `PRD_REQUIREMENT` | Sec 5, 8 (p. 5, 8) |
+| `OPS-004` | Support Outage Recovery Protocol: Admin toggles `wallets_frozen = TRUE`, exports ledger/balances, reconciles disputed state, and resumes trading cleanly. | `PRD_REQUIREMENT` | Sec 8 (p. 8) |
+| `OPS-005` | Conduct a full dress rehearsal with volunteers covering all 3 rounds and a simulated wallet freeze prior to the live event. | `PRD_REQUIREMENT` | Sec 9 (p. 9) |

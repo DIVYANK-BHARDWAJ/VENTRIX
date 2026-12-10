@@ -1,0 +1,110 @@
+# System Architecture — VENTRIX
+
+**Platform**: VENTRIX | **Competition**: Equity Wars | **Authoritative Spec**: `Equity_Wars_Exchange_PRD.pdf` (v1.0)
+
+## 1. Architectural Model
+
+VENTRIX adopts a **Modular Monolithic Architecture** (`ENGINEERING_DECISION`) built on **Next.js 16 (App Router, strict TypeScript)** deployed on Vercel and **Supabase (PostgreSQL 16, Auth, Atomic RPCs, Realtime Broadcast)** (`PRD_REQUIREMENT`, Page 1 & Page 5).
+
+- **Unified Deployable**: All UI routes (`/login`, `/leaderboard`, `/team/*`, `/judge/*`, `/admin/*`), Server Actions / Route Handlers, and domain modules reside in one repository.
+- **PostgreSQL as Single Source of Truth**: Competition phase, timers, team status, Round 1 vitals, submissions, wallets, escrow, equity pools, `transactions_ledger`, `judge_scores`, and final rankings are authoritative in PostgreSQL.
+- **Database-Layer Atomicity**: Critical state transitions and financial mutations execute inside PostgreSQL `SECURITY DEFINER` RPCs with row-level locking (`SELECT ... FOR UPDATE`).
+
+## 2. System Architecture Diagram
+
+```mermaid
+flowchart TD
+    subgraph Clients["Connected Clients (300+ Concurrent)"]
+        P["Participants (CEO, CTO, CFO, CMO)"]
+        J["Judges (6-10)"]
+        A["Admins (3-5)"]
+        S["Spectators / Public"]
+    end
+
+    subgraph Edge["Vercel / Next.js 16 App Router"]
+        MW["Auth & Role-Gate Middleware"]
+        UI["UI Routes (/team, /judge, /admin, /leaderboard)"]
+        API["Server Actions & Route Handlers (Zod Validated)"]
+        EXT["External Stage Link (Discord / Meet)"]
+    end
+
+    subgraph Supa["Supabase Platform (Pro Tier)"]
+        AUTH["Supabase Auth (JWT)"]
+        POOL["Supavisor Pooler (Port 6543)"]
+        RT["Realtime Broadcast Channels"]
+        subgraph PG["PostgreSQL 16"]
+            RLS["Row-Level Security (RLS)"]
+            RPC["Atomic SECURITY DEFINER RPCs"]
+            TBL["Core Tables & Append-Only Ledger"]
+        end
+    end
+
+    subgraph Ops["Backups & Exports"]
+        CSV["Admin CSV Export API"]
+        GS["Scheduled Google Sheets Sync"]
+    end
+
+    Clients --> MW --> UI
+    UI --> API
+    Clients <--> RT
+    UI -.-> EXT
+    API --> POOL --> PG
+    Clients --> AUTH
+    RPC --> RT
+    API --> CSV
+    API --> GS
+```
+
+## 3. Event State Machine
+
+Governed by the `event_state` singleton row (`id = 1`) and broadcast to all clients via Supabase Realtime (`PRD_REQUIREMENT`, Page 2 & Page 5):
+
+```mermaid
+stateDiagram-v2
+    [*] --> LOBBY
+    LOBBY --> R1_ACTIVE : Admin starts Round 1 (Turns 1-8)
+    R1_ACTIVE --> R1_ELIMINATION_LOCKED : Turn 8 resolved & Top 12 locked
+    R1_ELIMINATION_LOCKED --> R2_BUILD : Admin opens Round 2 Build
+    R2_BUILD --> R2_JUDGING : Build submission closes
+    R2_JUDGING --> R3_ARENA_LIVE : Top 10 (r2_advance_limit) promoted & 1000 EC wallets initialized
+    R3_ARENA_LIVE --> R3_MARKET_FROZEN : Admin freezes market (pending bids auto-expire & refund)
+    R3_MARKET_FROZEN --> RESULTS_PUBLISHED : Multipliers locked & final 100-pt scores/awards computed
+    RESULTS_PUBLISHED --> [*]
+```
+
+## 4. Module Boundaries & Responsibilities
+
+| Module | Primary Responsibility | Key Data / Interfaces |
+| --- | --- | --- |
+| **Authentication** | Individual user sign-in via Supabase Auth (email/password or magic link); session JWT validation | `auth.users`, `/login` |
+| **Authorization** | Enforces `PARTICIPANT`, `JUDGE`, `ADMIN`, derived `SPECTATOR`, and `CEO/CTO/CFO/CMO` gates at middleware, server, and RLS/RPC layers | `profiles`, RLS policies |
+| **Team Management** | Team creation/seeding, `team_code` onboarding, unique role-slot claiming (`UNIQUE (team_id, team_role)`) | `teams`, `profiles` |
+| **Event State Management** | Manages `event_state` singleton, phase transitions, Round 1 turn timer, Round 3 pitch timer (`PITCH/QA/NEGOTIATE/IDLE`), and `wallets_frozen` | `event_state` |
+| **Round 1 Simulation** | Serves role-gated intel via `get_my_turn_view(p_turn)`, records CEO lock + teammate Co-Sign (`submit_r1_decision`), resolves deterministic rule trees (`resolve_r1_turn`), applies Indecision Penalty (`-150 EC`, `-15%`) | `r1_scenarios`, `r1_submissions`, `teams` |
+| **Round 1 Elimination** | Instant mid-round knockout (`R_t <= 0 OR S_t <= 0`), computes `V_R1`, breaks ties by `\bar{T}_rem`, promotes Top 12 (`QUALIFIED_R2`), normalizes to 20-pt scale (10-pt floor) | `teams.status`, `r1_survival_score`, `r1_normalized_score` |
+| **Round 2 Submissions** | Captures Startup Profile, Prototype/Demo & Pitch Deck URLs, financial offer (`V_pre`, `E_max` 1–49%, `I_min >= 50 EC`), computes `V_post` & `I_target` | `startups`, `/team/build` |
+| **Judge Evaluation** | Split-screen Round 2 rubric (30 pts), Round 3 Pitch (20 pts) & Performance (10 pts), Investor Dossier (12 pts), and Multiplier (`2.0x/1.5x/1.0x/0.75x`) while hiding live bid hype | `judge_scores`, `startups.assessment_band`, `/judge/*` |
+| **Round 3 Investment Trading** | Manages offer lifecycle (`PENDING`, `COUNTERED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`, `EXPIRED`) and mandatory rationale (`>= 15` chars) | `offers`, `/team/arena` |
+| **Wallet & Escrow Management** | Enforces non-negative `available_ec` / `reserved_ec`, atomic escrow reservation, deduction on accept, refund on reject/withdraw/expire, and `wallets_frozen` checks | `teams`, `place_investment_offer`, `accept_investment_offer`, `withdraw_or_reject_offer` |
+| **Portfolio Valuation** | Freezes market, auto-expires `PENDING` bids, computes `Portfolio Value_i`, `Portfolio Bonus_i` (0–8), and `Score_inv,i` (0–20) | `freeze_and_reconcile_market`, `teams.final_portfolio_value` |
+| **Leaderboard & Awards** | Computes `Total Score_i` (100 pts) and 5 automated awards (Champion, Best Startup, Master Investor, Most Innovative, Best Pitch); serves public/spectator view | `/leaderboard` |
+| **Realtime Synchronization** | Emits lightweight Broadcast events (`phase_changed`, `turn_started`, `market_shock`, `cap_table_updated`) from server RPCs/actions; triggers client snapshot reconciliation on reconnect | Supabase Realtime Broadcast |
+| **Administration** | Phase transitions, R1 turn launcher, R3 pitch queue, Breaking News / Market Shock composer, Angel Bonus, Wallet Freeze kill switch, audited reversals | `/admin/control`, `/admin/market`, `/admin/ledger` |
+| **Audit Logging** | Append-only financial ledger (`INVESTMENT`, `ADMIN_REVERSAL`, `ANGEL_BONUS`) and administrative action records | `transactions_ledger` |
+| **Observability** | Structured server logging, RPC latency/error tracking, DB CPU & pooler monitoring, and client disconnect telemetry | Server logs, Supabase metrics |
+| **Testing & Recovery** | Automated simulation/concurrency test harnesses, CSV export API, scheduled Google Sheets sync, and outage reconciliation runbooks | `/api/admin/export`, Vitest/Playwright/k6 |
+
+## 5. Concurrency, Locking & Realtime Strategy
+
+1. **Supavisor Transaction Pooling**: All Next.js server queries route through Supavisor (port `6543`) to prevent connection exhaustion during turn-end or pitch-end bursts (`PRD_REQUIREMENT`, Page 5).
+2. **Deterministic Row Locking**: Multi-row RPCs (`accept_investment_offer`) acquire `SELECT ... FOR UPDATE` locks in consistent order (`offers` -> `startups` -> `teams` in UUID order) to prevent deadlocks.
+3. **Client Submission Jitter**: Round 1 auto-submissions at `00:00` apply `0–1500ms` random client jitter to smooth thundering-herd spikes (`PRD_REQUIREMENT`, Page 5).
+4. **Idempotency (`ENGINEERING_DECISION`)**: Critical mutations (`submit_r1_decision`, `place_investment_offer`, `accept_investment_offer`) must be idempotent against duplicate network deliveries via unique constraints (`UNIQUE(team_id, turn_number)`) and status-guarded `UPDATE`/`FOR UPDATE` checks.
+5. **Realtime Broadcast & Reconnect Reconciliation**: Clients never subscribe to `postgres_changes` on high-write tables. Broadcast payloads signal state changes; on WebSocket reconnect or browser refresh, clients fetch an authoritative server snapshot and reconcile Zustand store state.
+
+## 6. Database Migration & Precision Policy (EWE-003)
+
+- **Version-Controlled Migrations**: Schema changes live in `supabase/migrations/` (`20261211025600_initial_schema.sql`), paired with local workflow scripts (`db:start`, `db:stop`, `db:reset`, `db:types`).
+- **Financial Precision (`DEC-013`)**: All EC balances/amounts use `NUMERIC(12,2)`, valuations use `NUMERIC(14,2)`, equity/scores use `NUMERIC(5,2)`, and multipliers use `NUMERIC(3,2)`. `FLOAT`/`REAL` types are prohibited.
+- **V1 Offer Model (`DEC-012` / `OQ-008`)**: Counter-offers (`COUNTERED` status) are deferred from V1 and omitted from `offers`.
+- **Ledger Integrity (`DEC-007` / `OQ-016`)**: `transactions_ledger` allows `offer_id`, `target_startup_id`, and `equity_pct` to be `NULL` for `ANGEL_BONUS`, while enforcing all three as `NOT NULL` for `INVESTMENT`.
