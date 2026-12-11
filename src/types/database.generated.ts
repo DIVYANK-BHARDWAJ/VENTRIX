@@ -308,7 +308,13 @@ isOneToOne: false
 "finalize_round_one":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"get_admin_judging_matrix":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_event_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_judge_round_two_workspace":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_my_round_two_startup":
@@ -355,6 +361,9 @@ isOneToOne: false
                            },
 "submit_r1_decision":
 { Args: { "p_decision": Json,"p_turn": number }; Returns: Json
+                           },
+"submit_round_two_score":
+{ Args: { "p_business": number,"p_execution": number,"p_finance": number,"p_pitch": number,"p_prototype": number,"p_team_id": string }; Returns: Json
                            },
 "transition_event_phase":
 { Args: { "p_target_phase": string }; Returns: Json

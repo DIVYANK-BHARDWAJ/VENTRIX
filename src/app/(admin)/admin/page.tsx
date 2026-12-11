@@ -4,6 +4,7 @@ import { ForbiddenView } from "@/modules/auth/components/forbidden-view";
 import { requireSystemRole } from "@/modules/auth/server/guards";
 import { ForbiddenError, UnauthenticatedError } from "@/modules/auth/types";
 import { getEventSnapshot } from "@/modules/event-state/server/service";
+import { getAdminJudgingMatrix } from "@/modules/judging/server/service";
 import { getRoundOneResults } from "@/modules/round-one/server/service";
 import { getRoundTwoReadiness } from "@/modules/round-two/server/service";
 
@@ -22,10 +23,11 @@ export default async function AdminControlPage() {
     throw error;
   }
 
-  const [snapshot, r1Results, r2Readiness] = await Promise.all([
+  const [snapshot, r1Results, r2Readiness, judgingMatrix] = await Promise.all([
     getEventSnapshot(),
     getRoundOneResults(),
     getRoundTwoReadiness(),
+    getAdminJudgingMatrix(),
   ]);
 
   return (
@@ -34,6 +36,7 @@ export default async function AdminControlPage() {
         initialSnapshot={snapshot}
         initialR1Results={r1Results}
         initialR2Readiness={r2Readiness}
+        initialJudgingMatrix={judgingMatrix}
       />
     </main>
   );

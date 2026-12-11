@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -38,15 +39,23 @@ export default async function JudgePlaceholderPage() {
           <Badge variant="secondary" className="w-fit">
             Phase: {getPhaseLabel(snapshot.phase)}
           </Badge>
-          <CardTitle>Judge Portal (Placeholder)</CardTitle>
+          <CardTitle>Judge Portal</CardTitle>
           <CardDescription>
             Authenticated as {ctx.email ?? ctx.userId} ({ctx.profile.systemRole}
             )
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-muted-foreground text-sm">
-          Digital evaluation rubrics and Investor Dossiers will be implemented
-          in Phase 10.
+        <CardContent className="space-y-4">
+          <p className="text-muted-foreground text-sm">
+            Evaluate Round 2 READY startups independently on the 30-point
+            rubric.
+          </p>
+          <Link
+            href="/judge/round-2"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center rounded-md px-4 py-2 text-sm font-medium"
+          >
+            Open Round 2 Judging (/judge/round-2)
+          </Link>
         </CardContent>
       </Card>
     </main>

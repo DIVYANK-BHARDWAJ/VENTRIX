@@ -36,3 +36,9 @@
 
 - `supabase/tests/r2_submission_verification.sql` verifies `min_investment_ec <= target_investment` (below, exact, above, and valuation/equity changes), deadline finality, `R2_DEADLINE_NOT_SET` / `R2_SUBMISSION_WINDOW_OPEN` transition guards, `get_round_two_readiness()` invariant (`ready + incomplete = qualified`), and `get_round_two_judgeable_startups()` exclusion of `INCOMPLETE`/missing startups and `PARTICIPANT` callers.
 - Variable-scale verification tests `Q = 1, 5, 8, 12, 20` with mixed `READY`, `INCOMPLETE`, and missing teams plus concurrent same-team edits.
+
+## Round 2 Judging & Portal Verification (EWE-010)
+
+- `supabase/tests/r2_judging_verification.sql` verifies judge-only scoring (`submit_round_two_score`), 30-point rubric bounds, `READY`-only startup filtering, judge independence (`get_judge_round_two_workspace`), and dynamic `get_admin_judging_matrix()`.
+- `src/test/judging.test.tsx` verifies Zod rubric bounds, total preview, RPC error mapping, dynamic matrix parsing, and `/judge/round-2` workspace navigation/submission.
+- `finalize_round_two()` and `R2_JUDGING -> R3_ARENA_LIVE` transition guard remain deferred (`PARTIAL`) pending organizer resolution of `OQ-005`, `OQ-022`, and `OQ-023`.

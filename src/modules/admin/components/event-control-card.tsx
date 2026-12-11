@@ -26,15 +26,18 @@ import {
 import type { RoundOneLeaderboardResponse } from "@/modules/round-one/types";
 import { adminSetR2DeadlineAction } from "@/modules/round-two/server/actions";
 import type { RoundTwoReadinessSummary } from "@/modules/round-two/types";
+import type { AdminJudgingMatrix } from "@/modules/judging/types";
 
 export function EventControlCard({
   initialSnapshot,
   initialR1Results,
   initialR2Readiness,
+  initialJudgingMatrix,
 }: Readonly<{
   initialSnapshot: EventSnapshot;
   initialR1Results?: RoundOneLeaderboardResponse | null;
   initialR2Readiness?: RoundTwoReadinessSummary | null;
+  initialJudgingMatrix?: AdminJudgingMatrix | null;
 }>) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<EventSnapshot>(initialSnapshot);
@@ -259,6 +262,25 @@ export function EventControlCard({
                 ) : null}
               </>
             ) : null}
+          </div>
+        ) : null}
+
+        {snapshot.phase === "R2_JUDGING" && initialJudgingMatrix ? (
+          <div className="space-y-2 rounded-lg border p-3">
+            <span className="text-sm font-medium">
+              Round 2 Judging Matrix (Dynamic)
+            </span>
+            <p className="text-muted-foreground text-xs">
+              Active Judges: {initialJudgingMatrix.activeJudges} | Judgeable
+              Startups: {initialJudgingMatrix.judgeableStartups} | Completed
+              Scorecards: {initialJudgingMatrix.completedScorecards} /{" "}
+              {initialJudgingMatrix.expectedScorecards} | Missing Scorecards:{" "}
+              {initialJudgingMatrix.missingScorecards}
+            </p>
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              Finalization gated on unresolved organizer rules (OQ-005, OQ-022,
+              OQ-023).
+            </p>
           </div>
         ) : null}
 
