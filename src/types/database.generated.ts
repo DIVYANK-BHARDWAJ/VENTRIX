@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "event_state": {
                   Row: {
-                    "active_pitch_startup_id": string | null,"id": number,"phase": string,"pitch_ends_at": string | null,"pitch_stage": string,"r1_advance_limit": number,"r1_current_turn": number,"r2_advance_limit": number,"turn_ends_at": string | null,"updated_at": string,"wallets_frozen": boolean
+                    "active_pitch_startup_id": string | null,"id": number,"phase": string,"pitch_ends_at": string | null,"pitch_stage": string,"r1_advance_limit": number,"r1_current_turn": number,"r2_advance_limit": number,"r2_submission_ends_at": string | null,"turn_ends_at": string | null,"updated_at": string,"wallets_frozen": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
+                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"r2_submission_ends_at"?: string | null,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
                   }
                   Update: {
-                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
+                    "active_pitch_startup_id"?: string | null,"id"?: number,"phase"?: string,"pitch_ends_at"?: string | null,"pitch_stage"?: string,"r1_advance_limit"?: number,"r1_current_turn"?: number,"r2_advance_limit"?: number,"r2_submission_ends_at"?: string | null,"turn_ends_at"?: string | null,"updated_at"?: string,"wallets_frozen"?: boolean
                   }
                   Relationships: [
                     {
@@ -40,6 +40,26 @@ export type Database = {
       columns: ["active_pitch_startup_id"]
 isOneToOne: false
       referencedRelation: "startups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_state_transitions": {
+                  Row: {
+                    "actor_user_id": string,"created_at": string,"from_phase": string,"id": string,"metadata": Json | null,"to_phase": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_user_id": string,"created_at"?: string,"from_phase": string,"id"?: string,"metadata"?: Json | null,"to_phase": string
+                  }
+                  Update: {
+                    "actor_user_id"?: string,"created_at"?: string,"from_phase"?: string,"id"?: string,"metadata"?: Json | null,"to_phase"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_state_transitions_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -117,14 +137,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"system_role": string,"team_id": string | null,"team_role": string | null
+                    "created_at": string,"full_name": string | null,"id": string,"system_role": string,"team_id": string | null,"team_role": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id": string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
+                    "created_at"?: string,"full_name"?: string | null,"id": string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
+                    "created_at"?: string,"full_name"?: string | null,"id"?: string,"system_role"?: string,"team_id"?: string | null,"team_role"?: string | null
                   }
                   Relationships: [
                     {
@@ -132,6 +152,26 @@ isOneToOne: false
       columns: ["team_id"]
 isOneToOne: false
       referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"r1_finalizations": {
+                  Row: {
+                    "actor_user_id": string,"advance_limit": number,"bankrupt_count": number,"eliminated_by_rank_count": number,"entrant_count": number,"finalized_at": string,"id": string,"qualified_count": number,"survivor_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_user_id": string,"advance_limit": number,"bankrupt_count": number,"eliminated_by_rank_count": number,"entrant_count": number,"finalized_at"?: string,"id"?: string,"qualified_count": number,"survivor_count": number
+                  }
+                  Update: {
+                    "actor_user_id"?: string,"advance_limit"?: number,"bankrupt_count"?: number,"eliminated_by_rank_count"?: number,"entrant_count"?: number,"finalized_at"?: string,"id"?: string,"qualified_count"?: number,"survivor_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "r1_finalizations_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -151,14 +191,14 @@ isOneToOne: false
                   ]
                 },"r1_submissions": {
                   Row: {
-                    "ceo_locked_at": string | null,"cosigned_at": string | null,"cosigned_by": string | null,"created_at": string,"decision_payload": NonNullable<Json>,"id": string,"outcome_deltas": Json | null,"team_id": string,"time_remaining_ms": number,"turn_number": number
+                    "ceo_locked_at": string | null,"cosigned_at": string | null,"cosigned_by": string | null,"created_at": string,"decision_payload": NonNullable<Json>,"id": string,"outcome_deltas": Json | null,"resolved_at": string | null,"team_id": string,"time_remaining_ms": number,"turn_number": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload": NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"team_id": string,"time_remaining_ms"?: number,"turn_number": number
+                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload": NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"resolved_at"?: string | null,"team_id": string,"time_remaining_ms"?: number,"turn_number": number
                   }
                   Update: {
-                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload"?: NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"team_id"?: string,"time_remaining_ms"?: number,"turn_number"?: number
+                    "ceo_locked_at"?: string | null,"cosigned_at"?: string | null,"cosigned_by"?: string | null,"created_at"?: string,"decision_payload"?: NonNullable<Json>,"id"?: string,"outcome_deltas"?: Json | null,"resolved_at"?: string | null,"team_id"?: string,"time_remaining_ms"?: number,"turn_number"?: number
                   }
                   Relationships: [
                     {
@@ -183,14 +223,14 @@ isOneToOne: false
                   ]
                 },"startups": {
                   Row: {
-                    "assessment_band": string | null,"concept_json": NonNullable<Json>,"created_at": string,"deck_url": string | null,"demo_url": string | null,"id": string,"max_equity_pct": number,"min_investment_ec": number,"multiplier": number,"name": string,"post_money_val": number | null,"pre_money_val": number,"remaining_equity_pct": number,"tagline": string | null,"team_id": string
+                    "assessment_band": string | null,"concept_json": NonNullable<Json>,"created_at": string,"deck_url": string | null,"demo_url": string | null,"id": string,"max_equity_pct": number,"min_investment_ec": number,"multiplier": number,"name": string,"post_money_val": number | null,"pre_money_val": number,"remaining_equity_pct": number,"tagline": string | null,"team_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assessment_band"?: string | null,"concept_json": NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct": number,"min_investment_ec": number,"multiplier"?: number,"name": string,"post_money_val"?: never,"pre_money_val": number,"remaining_equity_pct": number,"tagline"?: string | null,"team_id": string
+                    "assessment_band"?: string | null,"concept_json": NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct": number,"min_investment_ec": number,"multiplier"?: number,"name": string,"post_money_val"?: never,"pre_money_val": number,"remaining_equity_pct": number,"tagline"?: string | null,"team_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "assessment_band"?: string | null,"concept_json"?: NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct"?: number,"min_investment_ec"?: number,"multiplier"?: number,"name"?: string,"post_money_val"?: never,"pre_money_val"?: number,"remaining_equity_pct"?: number,"tagline"?: string | null,"team_id"?: string
+                    "assessment_band"?: string | null,"concept_json"?: NonNullable<Json>,"created_at"?: string,"deck_url"?: string | null,"demo_url"?: string | null,"id"?: string,"max_equity_pct"?: number,"min_investment_ec"?: number,"multiplier"?: number,"name"?: string,"post_money_val"?: never,"pre_money_val"?: number,"remaining_equity_pct"?: number,"tagline"?: string | null,"team_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -203,14 +243,14 @@ isOneToOne: true
                   ]
                 },"teams": {
                   Row: {
-                    "available_ec": number,"created_at": string,"domain": string,"final_portfolio_value": number,"id": string,"name": string,"r1_avg_time_rem_ms": number,"r1_equity": number,"r1_normalized_score": number,"r1_runway": number,"r1_stability": number,"r1_survival_score": number,"r1_users": number,"reserved_ec": number,"status": string,"team_code": string
+                    "available_ec": number,"created_at": string,"domain": string,"final_portfolio_value": number,"id": string,"name": string,"r1_avg_time_rem_ms": number,"r1_equity": number,"r1_normalized_score": number,"r1_rank": number | null,"r1_runway": number,"r1_stability": number,"r1_survival_score": number,"r1_users": number,"reserved_ec": number,"status": string,"team_code": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_ec"?: number,"created_at"?: string,"domain": string,"final_portfolio_value"?: number,"id"?: string,"name": string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code": string
+                    "available_ec"?: number,"created_at"?: string,"domain": string,"final_portfolio_value"?: number,"id"?: string,"name": string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_rank"?: number | null,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code": string
                   }
                   Update: {
-                    "available_ec"?: number,"created_at"?: string,"domain"?: string,"final_portfolio_value"?: number,"id"?: string,"name"?: string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code"?: string
+                    "available_ec"?: number,"created_at"?: string,"domain"?: string,"final_portfolio_value"?: number,"id"?: string,"name"?: string,"r1_avg_time_rem_ms"?: number,"r1_equity"?: number,"r1_normalized_score"?: number,"r1_rank"?: number | null,"r1_runway"?: number,"r1_stability"?: number,"r1_survival_score"?: number,"r1_users"?: number,"reserved_ec"?: number,"status"?: string,"team_code"?: string
                   }
                   Relationships: [
                     
@@ -253,7 +293,75 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "compute_startup_readiness":
+{ Args: { "p_concept_json": Json,"p_deck_url": string,"p_demo_url": string,"p_max_equity_pct": number,"p_min_investment_ec": number,"p_name": string,"p_pre_money_val": number,"p_tagline": string }; Returns: string
+                           },
+"cosign_r1_decision":
+{ Args: { "p_turn": number }; Returns: Json
+                           },
+"current_system_role":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"current_team_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"finalize_round_one":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_event_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_my_round_two_startup":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_my_turn_view":
+{ Args: { "p_turn": number }; Returns: Json
+                           },
+"get_r1_results":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_r1_team_vitals":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_r1_turn_debrief":
+{ Args: { "p_turn": number }; Returns: Json
+                           },
+"get_round_two_judgeable_startups":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_round_two_readiness":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_team_role_availability":
+{ Args: { "p_team_code": string }; Returns: Json
+                           },
+"is_safe_http_url":
+{ Args: { "p_url": string }; Returns: boolean
+                           },
+"join_team_and_claim_role":
+{ Args: { "p_team_code": string,"p_team_role": string }; Returns: Json
+                           },
+"resolve_r1_turn":
+{ Args: { "p_turn": number }; Returns: Json
+                           },
+"set_pitch_state":
+{ Args: { "p_ends_at": string,"p_stage": string,"p_startup_id": string }; Returns: Json
+                           },
+"set_r1_turn_state":
+{ Args: { "p_turn_ends_at": string,"p_turn_number": number }; Returns: Json
+                           },
+"set_r2_deadline":
+{ Args: { "p_ends_at": string }; Returns: Json
+                           },
+"submit_r1_decision":
+{ Args: { "p_decision": Json,"p_turn": number }; Returns: Json
+                           },
+"transition_event_phase":
+{ Args: { "p_target_phase": string }; Returns: Json
+                           },
+"upsert_round_two_startup":
+{ Args: { "p_deck_url": string,"p_demo_url": string,"p_description": string,"p_max_equity_pct": number,"p_min_investment_ec": number,"p_name": string,"p_pre_money_val": number,"p_tagline": string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

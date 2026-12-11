@@ -58,3 +58,22 @@ Every PostgreSQL `SECURITY DEFINER` RPC (`get_my_turn_view`, `submit_r1_decision
 | **Double-spend via parallel `place_investment_offer`** | Negative `available_ec` or spending same EC twice | `SELECT ... FOR UPDATE` on investor `teams` row + `CHECK (available_ec >= 0)` |
 | **Team-code brute-force / slot hijacking** | Unauthorized user joins team or steals CEO/CFO slot | Rate-limited onboarding endpoint, `UNIQUE (team_id, team_role)`, admin-controlled team codes (see `OQ-014`) |
 | **Judge bias from live market hype** | Judges inflate scores for startups with high bid volume | Judge Portal queries exclude bid counts and total EC raised during Round 3 |
+
+## 7. Authentication & RLS Implementation (EWE-004)
+
+- **Supabase Client Separation**:
+  - Browser: `src/lib/supabase/client.ts` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+  - Server: `src/lib/supabase/server.ts` (`import "server-only"`, SSR cookie-backed `createServerClient`).
+  - Admin/Service: `src/lib/supabase/admin.ts` (`import "server-only"`, `SUPABASE_SERVICE_ROLE_KEY`, never importable in client modules).
+- **Session Refresh**: `src/proxy.ts` delegates to `src/lib/supabase/proxy.ts` (`supabase.auth.getUser()`) on non-static routes.
+- **Profile Provisioning (`20261212002000_auth_and_rls.sql`)**: `on_auth_user_created` trigger (`handle_new_user()`, `SECURITY DEFINER SET search_path = ''`) inserts `public.profiles` with `system_role = 'PARTICIPANT'` and `full_name` from metadata (or `NULL` when omitted, never fabricated).
+- **Deny-by-Default RLS**: Enabled on all 10 tables; `current_system_role()` and `current_team_id()` (`SECURITY DEFINER SET search_path = ''`) prevent policy recursion; `GRANT UPDATE (full_name)` on `profiles` prevents self-promotion to `JUDGE`/`ADMIN` or arbitrary `team_id`/`team_role` changes; `r1_scenarios` `SELECT` and `transactions_ledger` mutations are revoked for `anon` and `authenticated`.
+- **Server Guards**: `src/modules/auth/server/guards.ts` (`requireUser`, `requireSystemRole`, `requireTeamMembership`, `requireTeamRole`) derives identity strictly from verified session + `public.profiles`.
+- **Team Onboarding RPCs (`20261212004000_team_onboarding_rpcs.sql`)**: `join_team_and_claim_role(p_team_code, p_team_role)` and `get_team_role_availability(p_team_code)` (`SECURITY DEFINER SET search_path = ''`, `REVOKE ALL FROM PUBLIC, anon`, `GRANT EXECUTE TO authenticated`) derive `auth.uid()`, enforce `PARTICIPANT`-only onboarding, lock profile & team rows `FOR UPDATE`, rely on `UNIQUE (team_id, team_role)` to emit `ROLE_ALREADY_CLAIMED` under race conditions, and never expose member identities.
+- **Event State Machine RPCs (`20261212005500_event_state_machine.sql`)**: `transition_event_phase`, `set_r1_turn_state`, and `set_pitch_state` (`SECURITY DEFINER SET search_path = ''`, `REVOKE ALL FROM PUBLIC, anon`) enforce `system_role = 'ADMIN'`, lock `event_state` `FOR UPDATE`, and atomically append to `event_state_transitions` (Admin-only `SELECT`; all user mutations revoked).
+- **Round 1 Role Isolation & Idempotency (`20261212010500_round_one_engine.sql`)**: `get_my_turn_view(p_turn)` derives `team_role` from `profiles` and returns solely that role's `intel` for the active turn (never `resolution_rules`, other roles, or future turns); `submit_r1_decision` enforces `CEO`-only locking and server deadlines; `cosign_r1_decision` prevents self-cosigning; `resolve_r1_turn` enforces `ADMIN` and `resolved_at` once-only idempotency.
+
+## Round 2 Submission Security Controls (EWE-009 / EWE-009R1)
+
+- Direct `UPDATE` on `public.startups` is revoked from `authenticated`; `upsert_round_two_startup()` derives `auth.uid()` and team membership from `public.profiles`.
+- `get_round_two_judgeable_startups()` is restricted to `JUDGE` and `ADMIN` roles starting in `R2_JUDGING` and filters strictly to `READY` submissions.
