@@ -27,6 +27,25 @@ vi.mock("@/modules/round-two/server/actions", () => ({
   adminSetR2DeadlineAction: vi.fn(),
 }));
 
+vi.mock("@/modules/judging/server/actions", () => ({
+  adminFinalizeRoundTwoAction: vi.fn(),
+}));
+
+vi.mock("@/modules/trading/server/actions", () => ({
+  adminInitializeWalletsAction: vi.fn(),
+  adminFreezeMarketAction: vi.fn(),
+}));
+
+vi.mock("@/modules/round-three/server/actions", () => ({
+  adminControlArenaPitchAction: vi.fn(),
+  adminInitializePitchSequenceAction: vi.fn(),
+}));
+
+vi.mock("@/modules/realtime/client/arena-channel", () => ({
+  broadcastArenaHint: vi.fn(),
+  subscribeArenaBroadcast: vi.fn(() => vi.fn()),
+}));
+
 afterEach(() => {
   cleanup();
 });

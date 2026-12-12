@@ -49,6 +49,12 @@ export function ParticipantShell({
             >
               Build &amp; Value (R2)
             </Link>
+            <Link
+              href="/team/arena"
+              className="hover:bg-accent rounded-md px-3 py-1.5 text-sm font-medium"
+            >
+              Equity Arena (R3)
+            </Link>
             <span
               aria-disabled="true"
               className="text-muted-foreground cursor-not-allowed rounded-md px-3 py-1.5 text-sm"

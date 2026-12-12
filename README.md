@@ -103,3 +103,10 @@ VENTRIX uses a **modular monolithic architecture** deployed on **Vercel** and **
 - **Phase 7 (EWE-007 / EWE-007R1)**: Round 1 Simulation Engine (`20261212010500_round_one_engine.sql`) with 8-turn deterministic scenarios, `get_my_turn_view`, `get_r1_team_vitals`, `submit_r1_decision`, `cosign_r1_decision`, `resolve_r1_turn`, `get_r1_turn_debrief`, `/team/gauntlet` role-asymmetric UI, 30-case SQL verification, 11-case Turn 8 tie-break suite, concurrency race tests, and 50-team simulation all verified.
 - **Phase 8 (EWE-008)**: Round 1 Elimination, Survival Valuation & Qualification (`20261212012000_round_one_finalization.sql`) with `r1_finalizations` audit table, `finalize_round_one()` (set-based `VR1`, timing tie-break, dynamic `LEAST(r1_advance_limit, survivors)`, `10–20` / `15.00` normalization), `get_r1_results()`, R2 transition guard, dynamic `RoundOneLeaderboard`, 35-case SQL suite, and 8/20/50/80/250-team scale benchmarks all verified.
 - **Next Phase**: `EWE-009` — Round 2 Startup Submission & Valuation.
+
+
+## Admin Control Tower (EWE-013)
+
+- **Unified Command Surface (`/admin`)**: [AdminControlTower](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/modules/admin/components/admin-control-tower.tsx) unifies Global Phase Control, Round 1, Round 2 Submissions, Judging Progress, Round 3 Initialization, Live Arena Controls, Market Freeze & Reconciliation, Operational Warnings, Action Availability Matrix, and Audit Timeline.
+- **Single-Call Snapshot**: `get_admin_control_tower_snapshot()` (`ADMIN`-only `SECURITY DEFINER`) aggregates all competition counts and audit events in one PostgreSQL pass without N+1 queries.
+- **Downstream Scope**: `RESULTS_PUBLISHED` (final portfolio valuation, judge multiplier, investment strategy score, grand total scoring, and awards) remains disabled until **EWE-014**.

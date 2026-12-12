@@ -26,18 +26,35 @@ import {
 import type { RoundOneLeaderboardResponse } from "@/modules/round-one/types";
 import { adminSetR2DeadlineAction } from "@/modules/round-two/server/actions";
 import type { RoundTwoReadinessSummary } from "@/modules/round-two/types";
+import { adminFinalizeRoundTwoAction } from "@/modules/judging/server/actions";
 import type { AdminJudgingMatrix } from "@/modules/judging/types";
+import { broadcastArenaHint } from "@/modules/realtime/client/arena-channel";
+import {
+  adminControlArenaPitchAction,
+  adminInitializePitchSequenceAction,
+} from "@/modules/round-three/server/actions";
+import type { ArenaPitchState } from "@/modules/round-three/types";
+import { getPitchStageLabel } from "@/modules/round-three/utils/helpers";
+import {
+  adminFreezeMarketAction,
+  adminInitializeWalletsAction,
+} from "@/modules/trading/server/actions";
+import type { AdminMarketSummary } from "@/modules/trading/types";
 
 export function EventControlCard({
   initialSnapshot,
   initialR1Results,
   initialR2Readiness,
   initialJudgingMatrix,
+  initialMarketSummary,
+  initialArenaState,
 }: Readonly<{
   initialSnapshot: EventSnapshot;
   initialR1Results?: RoundOneLeaderboardResponse | null;
   initialR2Readiness?: RoundTwoReadinessSummary | null;
   initialJudgingMatrix?: AdminJudgingMatrix | null;
+  initialMarketSummary?: AdminMarketSummary | null;
+  initialArenaState?: ArenaPitchState | null;
 }>) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<EventSnapshot>(initialSnapshot);
@@ -266,21 +283,245 @@ export function EventControlCard({
         ) : null}
 
         {snapshot.phase === "R2_JUDGING" && initialJudgingMatrix ? (
-          <div className="space-y-2 rounded-lg border p-3">
-            <span className="text-sm font-medium">
-              Round 2 Judging Matrix (Dynamic)
-            </span>
+          <div className="space-y-3 rounded-lg border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">
+                Round 2 Finalization:{" "}
+                {initialJudgingMatrix.isFinalized ? "FINALIZED" : "PENDING"}
+              </span>
+              {!initialJudgingMatrix.isFinalized ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    loading ||
+                    initialJudgingMatrix.activeJudges < 1 ||
+                    initialJudgingMatrix.missingScorecards > 0
+                  }
+                  onClick={async () => {
+                    setError(null);
+                    setLoading(true);
+                    try {
+                      const res = await adminFinalizeRoundTwoAction();
+                      if (!res.ok) setError(res.message);
+                      else router.refresh();
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                >
+                  Finalize Round 2
+                </Button>
+              ) : null}
+            </div>
             <p className="text-muted-foreground text-xs">
-              Active Judges: {initialJudgingMatrix.activeJudges} | Judgeable
-              Startups: {initialJudgingMatrix.judgeableStartups} | Completed
-              Scorecards: {initialJudgingMatrix.completedScorecards} /{" "}
-              {initialJudgingMatrix.expectedScorecards} | Missing Scorecards:{" "}
-              {initialJudgingMatrix.missingScorecards}
+              Active Judges: {initialJudgingMatrix.activeJudges} | READY Teams:{" "}
+              {initialJudgingMatrix.judgeableStartups} | Required Scorecards:{" "}
+              {initialJudgingMatrix.expectedScorecards} | Completed:{" "}
+              {initialJudgingMatrix.completedScorecards} | Missing:{" "}
+              {initialJudgingMatrix.missingScorecards} | Advance Limit:{" "}
+              {initialJudgingMatrix.advanceLimit}
+              {initialJudgingMatrix.qualifiedCount !== null
+                ? ` | Qualified: ${initialJudgingMatrix.qualifiedCount}`
+                : ""}
             </p>
-            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              Finalization gated on unresolved organizer rules (OQ-005, OQ-022,
-              OQ-023).
-            </p>
+            {initialJudgingMatrix.judgeableStartups === 0 ? (
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                Warning: 0 READY judgeable startups. Finalizing will advance 0
+                teams to Round 3.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {snapshot.phase === "R3_ARENA_LIVE" ||
+        snapshot.phase === "R3_MARKET_FROZEN" ? (
+          <div className="space-y-3 rounded-lg border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">
+                Round 3 Market Foundation:{" "}
+                {initialMarketSummary?.walletsFrozen ? "FROZEN" : "ACTIVE"}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {!initialMarketSummary?.walletsInitialized ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={loading}
+                    onClick={async () => {
+                      setError(null);
+                      setLoading(true);
+                      try {
+                        const res = await adminInitializeWalletsAction();
+                        if (!res.ok) setError(res.message);
+                        else router.refresh();
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                  >
+                    Initialize Wallets
+                  </Button>
+                ) : null}
+                {!initialMarketSummary?.walletsFrozen ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={loading}
+                    onClick={async () => {
+                      setError(null);
+                      setLoading(true);
+                      try {
+                        const res = await adminFreezeMarketAction();
+                        if (!res.ok) setError(res.message);
+                        else {
+                          await broadcastArenaHint("market_changed");
+                          router.refresh();
+                        }
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                  >
+                    Freeze &amp; Reconcile
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            {initialArenaState && snapshot.phase === "R3_ARENA_LIVE" ? (
+              <div className="space-y-2 rounded-md border p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium">
+                    Pitch:{" "}
+                    {initialArenaState.currentStartup
+                      ? `${initialArenaState.currentStartup.name} (${getPitchStageLabel(initialArenaState.pitchStage)})`
+                      : "Standby / Idle"}{" "}
+                    | Slot {initialArenaState.pitchSequencePosition} /{" "}
+                    {initialArenaState.totalFinalists}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={loading}
+                      onClick={async () => {
+                        setError(null);
+                        setLoading(true);
+                        try {
+                          const res =
+                            await adminInitializePitchSequenceAction();
+                          if (!res.ok) setError(res.message);
+                          else {
+                            await broadcastArenaHint("pitch_changed");
+                            router.refresh();
+                          }
+                        } finally {
+                          setLoading(false);
+                        }
+                      }}
+                    >
+                      Init Pitch Order
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={
+                        loading || initialArenaState.pitchStage !== "IDLE"
+                      }
+                      onClick={async () => {
+                        setError(null);
+                        setLoading(true);
+                        try {
+                          const res =
+                            await adminControlArenaPitchAction("START_PITCH");
+                          if (!res.ok) setError(res.message);
+                          else {
+                            await broadcastArenaHint("pitch_changed");
+                            router.refresh();
+                          }
+                        } finally {
+                          setLoading(false);
+                        }
+                      }}
+                    >
+                      Start Pitch
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={
+                        loading || initialArenaState.pitchStage === "IDLE"
+                      }
+                      onClick={async () => {
+                        setError(null);
+                        setLoading(true);
+                        try {
+                          const res =
+                            await adminControlArenaPitchAction("ADVANCE_STAGE");
+                          if (!res.ok) setError(res.message);
+                          else {
+                            await broadcastArenaHint("pitch_changed");
+                            router.refresh();
+                          }
+                        } finally {
+                          setLoading(false);
+                        }
+                      }}
+                    >
+                      Advance Stage
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={loading}
+                      onClick={async () => {
+                        setError(null);
+                        setLoading(true);
+                        try {
+                          const res =
+                            await adminControlArenaPitchAction("NEXT_PITCH");
+                          if (!res.ok) setError(res.message);
+                          else {
+                            await broadcastArenaHint("pitch_changed");
+                            router.refresh();
+                          }
+                        } finally {
+                          setLoading(false);
+                        }
+                      }}
+                    >
+                      Next Startup
+                    </Button>
+                  </div>
+                </div>
+                {initialArenaState.currentStartup ? (
+                  <p className="text-muted-foreground text-xs">
+                    Current Startup Remaining Equity:{" "}
+                    {initialArenaState.currentStartup.remainingEquityPct.toFixed(
+                      2
+                    )}
+                    % | Ends at: {initialArenaState.pitchEndsAt ?? "N/A"}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {initialMarketSummary ? (
+              <p className="text-muted-foreground text-xs">
+                Wallets Initialized:{" "}
+                {initialMarketSummary.walletsInitialized ? "YES" : "NO"} |
+                Finalists: {initialMarketSummary.finalistCount} | Available EC:{" "}
+                {initialMarketSummary.totalAvailableEc.toFixed(2)} | Reserved
+                EC: {initialMarketSummary.totalReservedEc.toFixed(2)} | Pending
+                Offers: {initialMarketSummary.pendingOfferCount} | Accepted
+                Offers: {initialMarketSummary.acceptedOfferCount}
+              </p>
+            ) : null}
           </div>
         ) : null}
 

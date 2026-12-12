@@ -118,3 +118,29 @@ stateDiagram-v2
 
 - All Round 2 startup mutations execute through `public.upsert_round_two_startup()` (`SECURITY DEFINER`, `SET search_path = ''`) locking the team row `FOR UPDATE` and enforcing `QUALIFIED_R2`, `R2_BUILD`, `r2_submission_ends_at`, safe URLs, and `min_investment_ec <= target_investment`.
 - `public.get_round_two_judgeable_startups()` (`JUDGE`/`ADMIN` only, `R2_JUDGING`+) exposes only `READY` startups belonging to `QUALIFIED_R2` teams.
+
+## Round 2 Finalization Architecture (EWE-010R1)
+
+- `public.finalize_round_two()` locks `event_state` `FOR UPDATE`, validates `J >= 1` and per-team `J * Q` coverage, writes immutable `public.r2_results` and `public.r2_finalizations`, updates `teams.status` (`QUALIFIED_R3` / `ELIMINATED_R2`), and is idempotent.
+- `submit_round_two_score()` acquires `event_state` `FOR SHARE` and rejects mutations once `r2_finalizations` exists (`ROUND_TWO_FINALIZED`).
+- `transition_event_phase('R3_ARENA_LIVE')` requires `r2_finalizations` (`ROUND_TWO_NOT_FINALIZED`).
+
+## Round 3 Wallet, Escrow & Trading Foundation (EWE-011)
+
+- **Wallet Initialization**: `initialize_round_three_wallets()` funds `QUALIFIED_R3` teams (`1,000.00 EC` default, `0.00 EC` reserved) idempotently via `public.r3_wallet_initializations`.
+- **Escrow & Settlement**: `place_investment_offer()` reserves `amount_ec` from `available_ec` into `reserved_ec`; `withdraw_or_reject_offer()` refunds `reserved_ec -> available_ec`; `accept_investment_offer()` consumes `reserved_ec`, deducts `startups.remaining_equity_pct`, and appends an immutable `INVESTMENT` row to `public.transactions_ledger`.
+- **Market Freeze**: `freeze_and_reconcile_market()` (and `transition_event_phase('R3_MARKET_FROZEN')`) atomically expires all `PENDING` offers and refunds `reserved_ec -> available_ec`.
+- **Open Question**: `OQ-024` (`HIGH`) tracks whether `accept_investment_offer` should be restricted to `CEO`-only or remain open to any `QUALIFIED_R3` target founder-team member.
+
+## Live Arena Market Rules Formalization (EWE-012R1 / OQ-025..028)
+
+- **Pitch Order (`DEC-032`)**: Deterministic shuffled `public.r3_pitch_sequence` seeded from `r2_finalizations` (`md5(seed || ':' || startup_id)`), persisted once and immutable.
+- **NEGOTIATE-Only & Current-Startup-Only (`DEC-033`, `DEC-034`)**: `place_investment_offer`, `accept_investment_offer`, and `withdraw_or_reject_offer` require `pitch_stage = 'NEGOTIATE'` (`INVESTMENT_WINDOW_CLOSED`) and `target_startup_id = active_pitch_startup_id` (`STARTUP_NOT_CURRENTLY_TRADING`).
+- **Slot-End Expiry (`DEC-035`)**: Closing `NEGOTIATE` (`ADVANCE_STAGE` or `NEXT_PITCH`) atomically expires all `PENDING` offers for that startup and refunds `reserved_ec -> available_ec` via `_close_active_pitch_slot()`.
+
+
+## Admin Control Tower Architecture (EWE-013)
+
+- **Snapshot RPC (`20261213010000_admin_control_tower_snapshot.sql`)**: `public.get_admin_control_tower_snapshot()` returns `phase_status`, `team_counts`, `round_one`, `round_two`, `judging`, `round_three` (including `market`), and `audit_timeline` (last 30 events across `event_state_transitions`, `r1_finalizations`, `r2_finalizations`, `r3_wallet_initializations`, and `r3_pitch_sequence`).
+- **Action & Warning Derivation (`src/modules/admin/utils/helpers.ts`)**: `deriveAdminWarnings()` and `deriveAdminActionAvailability()` compute advisory UI state from the authoritative server snapshot, while PostgreSQL RPCs remain the final authority for all state and financial guards.
+- **Multi-Admin & Reconnect Safety**: Broadcast hints (`subscribeArenaBroadcast`) trigger `getAdminControlTowerSnapshotAction()` re-fetch; stale admin actions rejected by PostgreSQL automatically reconcile the UI snapshot.

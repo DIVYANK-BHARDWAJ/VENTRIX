@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { roundTwoStartupInputSchema } from "@/modules/round-two/schemas/startup";
 import { saveRoundTwoStartupAction } from "@/modules/round-two/server/actions";
+import type { RoundTwoResultsResponse } from "@/modules/judging/types";
 import type {
   RoundTwoStartupSubmission,
   RoundTwoSubmissionState,
@@ -23,8 +24,10 @@ import { computePreviewValuation } from "@/modules/round-two/utils/helpers";
 
 export function BuildWorkspace({
   initialState,
+  initialResults,
 }: Readonly<{
   initialState: RoundTwoSubmissionState;
+  initialResults?: RoundTwoResultsResponse | null;
 }>) {
   const router = useRouter();
   const [savedStartup, setSavedStartup] =
@@ -58,23 +61,76 @@ export function BuildWorkspace({
   }, [preMoneyVal, maxEquityPct]);
 
   if (initialState.teamStatus !== "QUALIFIED_R2") {
+    const myR2 = initialResults?.finalized ? initialResults.myTeam : null;
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <Badge variant="outline">Round 2 — The Build &amp; Value</Badge>
-            <Badge variant="destructive">{initialState.teamStatus}</Badge>
-          </div>
-          <CardTitle className="text-xl font-bold">
-            Round 2 Submission Locked
-          </CardTitle>
-          <CardDescription>
-            Team {initialState.teamName} currently has status{" "}
-            {initialState.teamStatus}. Only teams qualified for Round 2
-            (QUALIFIED_R2) can create or edit a startup submission.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="outline">Round 2 — The Build &amp; Value</Badge>
+              <Badge
+                variant={
+                  myR2?.qualificationStatus === "QUALIFIED_R3"
+                    ? "default"
+                    : "destructive"
+                }
+              >
+                {initialState.teamStatus}
+              </Badge>
+            </div>
+            <CardTitle className="text-xl font-bold">
+              {myR2
+                ? myR2.qualificationStatus === "QUALIFIED_R3"
+                  ? "Advanced to Equity Arena"
+                  : "Build & Value Complete"
+                : "Round 2 Submission Locked"}
+            </CardTitle>
+            <CardDescription>
+              Team {initialState.teamName} currently has status{" "}
+              {initialState.teamStatus}. Only teams qualified for Round 2
+              (QUALIFIED_R2) can create or edit a startup submission.
+            </CardDescription>
+          </CardHeader>
+          {myR2 ? (
+            <CardContent className="grid gap-3 pt-2 text-sm sm:grid-cols-4">
+              <div>
+                <span className="text-muted-foreground block text-xs">
+                  Round 2 Score
+                </span>
+                <span className="font-semibold">
+                  {myR2.round2Score.toFixed(2)} / 30.00
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block text-xs">
+                  Cumulative Score
+                </span>
+                <span className="font-semibold">
+                  {myR2.cumulativeR2.toFixed(2)} / 50.00
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block text-xs">
+                  Rank
+                </span>
+                <span className="font-semibold">
+                  {myR2.rank !== null ? `#${myR2.rank}` : "Unranked"}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block text-xs">
+                  Qualification Status
+                </span>
+                <span className="font-semibold">
+                  {myR2.qualificationStatus === "QUALIFIED_R3"
+                    ? "Advanced to Equity Arena"
+                    : "Build & Value Complete"}
+                </span>
+              </div>
+            </CardContent>
+          ) : null}
+        </Card>
+      </div>
     );
   }
 

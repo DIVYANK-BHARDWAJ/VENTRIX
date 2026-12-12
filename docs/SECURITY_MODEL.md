@@ -77,3 +77,24 @@ Every PostgreSQL `SECURITY DEFINER` RPC (`get_my_turn_view`, `submit_r1_decision
 
 - Direct `UPDATE` on `public.startups` is revoked from `authenticated`; `upsert_round_two_startup()` derives `auth.uid()` and team membership from `public.profiles`.
 - `get_round_two_judgeable_startups()` is restricted to `JUDGE` and `ADMIN` roles starting in `R2_JUDGING` and filters strictly to `READY` submissions.
+
+## Round 3 Founder Offer Authority (EWE-011R1 / DEC-030)
+
+- `accept_investment_offer()` and founder-side `REJECT` in `withdraw_or_reject_offer()` verify `profile.team_role = 'CEO'` from `public.profiles` (`CEO_AUTHORITY_REQUIRED`), never trusting client-supplied roles.
+- Non-CEO founder roles (`CTO`, `CFO`, `CMO`) retain read-only access to incoming offers via `get_my_round_three_offers()`.
+
+
+## Live Arena Market Window & Sequence Security (EWE-012R1 / DEC-032 to DEC-035)
+
+- Direct writes to `public.r3_pitch_sequence` are revoked; `initialize_r3_pitch_sequence()` is `ADMIN`-only (`SECURITY DEFINER SET search_path = ''`) and idempotent.
+- `admin_control_arena_pitch()` rejects arbitrary `p_startup_id` overrides during `START_PITCH` / `NEXT_PITCH` (`PITCH_ORDER_IMMUTABLE`).
+- `place_investment_offer()`, `accept_investment_offer()`, and `withdraw_or_reject_offer()` lock `event_state` (`FOR UPDATE` or deterministic lock order) and reject calls outside `pitch_stage = 'NEGOTIATE'` (`INVESTMENT_WINDOW_CLOSED`) or for non-active startups (`STARTUP_NOT_CURRENTLY_TRADING`).
+- `_close_active_pitch_slot()` atomically locks `offers` and investor `teams` in deterministic order to expire and refund unresolved `PENDING` offers on slot closure.
+
+
+## Admin Control Tower Security (EWE-013)
+
+- `/admin` enforces `requireSystemRole("ADMIN")` server-side (`UnauthenticatedError` -> `/login`, `ForbiddenError` -> `ForbiddenView`).
+- `get_admin_control_tower_snapshot()` (`SECURITY DEFINER SET search_path = ''`, `REVOKE ALL FROM PUBLIC, anon`, `GRANT EXECUTE TO authenticated`) rejects non-`ADMIN` callers (`UNAUTHENTICATED` / `NOT_ADMIN`).
+- Audit timeline joins `profiles` only for safe `full_name` / `system_role` display labels (no emails, tokens, or secrets).
+- `mapAdminRpcError()` maps database errors to safe operational messages without leaking constraint names, function bodies, or SQL text.

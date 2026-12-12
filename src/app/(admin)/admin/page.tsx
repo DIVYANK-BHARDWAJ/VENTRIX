@@ -1,12 +1,9 @@
 import { redirect } from "next/navigation";
-import { EventControlCard } from "@/modules/admin/components/event-control-card";
+import { AdminControlTower } from "@/modules/admin/components/admin-control-tower";
+import { getAdminControlTowerSnapshot } from "@/modules/admin/server/service";
 import { ForbiddenView } from "@/modules/auth/components/forbidden-view";
 import { requireSystemRole } from "@/modules/auth/server/guards";
 import { ForbiddenError, UnauthenticatedError } from "@/modules/auth/types";
-import { getEventSnapshot } from "@/modules/event-state/server/service";
-import { getAdminJudgingMatrix } from "@/modules/judging/server/service";
-import { getRoundOneResults } from "@/modules/round-one/server/service";
-import { getRoundTwoReadiness } from "@/modules/round-two/server/service";
 
 export const instant = false;
 
@@ -23,21 +20,11 @@ export default async function AdminControlPage() {
     throw error;
   }
 
-  const [snapshot, r1Results, r2Readiness, judgingMatrix] = await Promise.all([
-    getEventSnapshot(),
-    getRoundOneResults(),
-    getRoundTwoReadiness(),
-    getAdminJudgingMatrix(),
-  ]);
+  const snapshot = await getAdminControlTowerSnapshot();
 
   return (
-    <main className="bg-background flex min-h-screen items-center justify-center px-4 py-12">
-      <EventControlCard
-        initialSnapshot={snapshot}
-        initialR1Results={r1Results}
-        initialR2Readiness={r2Readiness}
-        initialJudgingMatrix={judgingMatrix}
-      />
+    <main className="bg-background min-h-screen px-4 py-8">
+      <AdminControlTower initialSnapshot={snapshot} />
     </main>
   );
 }

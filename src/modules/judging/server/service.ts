@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireSystemRole } from "@/modules/auth/server/guards";
+import { requireSystemRole, requireUser } from "@/modules/auth/server/guards";
 import {
   roundTwoRubricSchema,
   type RoundTwoRubricInput,
@@ -8,14 +8,18 @@ import {
 import type {
   AdminJudgingMatrix,
   JudgeRoundTwoWorkspace,
+  RoundTwoFinalizationResult,
   RoundTwoJudgeSubmission,
+  RoundTwoResultsResponse,
 } from "@/modules/judging/types";
 import {
   JudgingError,
   mapJudgingRpcError,
   parseAdminJudgingMatrix,
   parseJudgeRoundTwoWorkspace,
+  parseRoundTwoFinalizationResult,
   parseRoundTwoJudgeSubmission,
+  parseRoundTwoResultsResponse,
 } from "@/modules/judging/utils/helpers";
 
 export async function getJudgeRoundTwoWorkspace(): Promise<JudgeRoundTwoWorkspace> {
@@ -72,4 +76,30 @@ export async function getAdminJudgingMatrix(): Promise<AdminJudgingMatrix> {
   }
 
   return parseAdminJudgingMatrix(data);
+}
+
+export async function finalizeRoundTwo(): Promise<RoundTwoFinalizationResult> {
+  await requireSystemRole("ADMIN");
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("finalize_round_two");
+
+  if (error) {
+    const mapped = mapJudgingRpcError(error.message);
+    throw new JudgingError(mapped.code, mapped.message);
+  }
+
+  return parseRoundTwoFinalizationResult(data);
+}
+
+export async function getRoundTwoResults(): Promise<RoundTwoResultsResponse> {
+  await requireUser();
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("get_round_two_results");
+
+  if (error) {
+    const mapped = mapJudgingRpcError(error.message);
+    throw new JudgingError(mapped.code, mapped.message);
+  }
+
+  return parseRoundTwoResultsResponse(data);
 }

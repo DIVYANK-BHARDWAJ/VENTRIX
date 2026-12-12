@@ -49,3 +49,9 @@ Every requirement ID below maps directly to [docs/PRODUCT_REQUIREMENTS.md](file:
 | `OPS-003` | Sec 5, 8 (p. 5, 8) | Phase 13, 15 | CSV export parity test + Google Sheets sync verification |
 | `OPS-004` | Sec 8 (p. 8) | Phase 13, 15, 18 | Simulated wallet freeze, export, reconcile, and resume in Phase 18 rehearsal |
 | `OPS-005` | Sec 9 (p. 9) | Phase 18 | Phase 18 Gate: full 3-round volunteer dress rehearsal passed |
+
+
+## EWE-012R1 Decisions Traceability Note
+- `OQ-025`, `OQ-026`, `OQ-027`, and `OQ-028` resolved by `DEC-032`, `DEC-033`, `DEC-034`, and `DEC-035` (`20261212043000_arena_market_rules_formalization.sql`), verified in `supabase/tests/r3_arena_rules_verification.sql`.
+
+- **EWE-013 Admin Control Tower**: `get_admin_control_tower_snapshot()` (`20261213010000_admin_control_tower_snapshot.sql`), `AdminControlTower` (`src/modules/admin/`), verified in `supabase/tests/admin_control_tower_verification.sql` and `src/test/admin-control-tower.test.tsx`.

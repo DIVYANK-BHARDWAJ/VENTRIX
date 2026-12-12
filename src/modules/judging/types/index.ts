@@ -41,6 +41,7 @@ export interface JudgeRoundTwoWorkspace {
   readonly phase: string;
   readonly serverNow: string;
   readonly isScoringActive: boolean;
+  readonly isFinalized: boolean;
   readonly totalJudgeable: number;
   readonly scoredCount: number;
   readonly startups: readonly JudgeWorkspaceStartup[];
@@ -63,14 +64,64 @@ export interface AdminJudgingMatrix {
   readonly expectedScorecards: number;
   readonly completedScorecards: number;
   readonly missingScorecards: number;
+  readonly advanceLimit: number;
+  readonly isFinalized: boolean;
+  readonly qualifiedCount: number | null;
+  readonly finalizedAt: string | null;
   readonly startups: readonly AdminJudgingStartupRow[];
+}
+
+export interface RoundTwoFinalizationResult {
+  readonly alreadyFinalized: boolean;
+  readonly activeJudgeCount: number;
+  readonly judgeableTeamCount: number;
+  readonly incompleteTeamCount: number;
+  readonly requiredScorecardCount: number;
+  readonly completedScorecardCount: number;
+  readonly advanceLimit: number;
+  readonly qualifiedCount: number;
+  readonly eliminatedCount: number;
+  readonly finalizedAt: string;
+}
+
+export interface RoundTwoStanding {
+  readonly teamId: string;
+  readonly teamName: string;
+  readonly startupName: string | null;
+  readonly isReady: boolean;
+  readonly round1NormalizedScore: number;
+  readonly round2Score: number;
+  readonly cumulativeR2: number;
+  readonly rank: number | null;
+  readonly qualificationStatus: "QUALIFIED_R3" | "ELIMINATED_R2";
+}
+
+export interface RoundTwoResultsResponse {
+  readonly finalized: boolean;
+  readonly summary: {
+    readonly activeJudgeCount: number;
+    readonly judgeableTeamCount: number;
+    readonly incompleteTeamCount: number;
+    readonly advanceLimit: number;
+    readonly qualifiedCount: number;
+    readonly eliminatedCount: number;
+    readonly finalizedAt: string;
+  } | null;
+  readonly myTeam: RoundTwoStanding | null;
+  readonly standings: readonly RoundTwoStanding[];
 }
 
 export type JudgingErrorCode =
   | "UNAUTHENTICATED"
   | "NOT_JUDGE"
   | "NOT_ADMIN"
+  | "INVALID_PHASE"
   | "ROUND_TWO_JUDGING_NOT_ACTIVE"
+  | "ROUND_TWO_FINALIZED"
+  | "NO_ACTIVE_JUDGES"
+  | "JUDGING_INCOMPLETE"
+  | "ROUND_TWO_ALREADY_FINALIZED"
+  | "ROUND_TWO_FINALIZATION_ERROR"
   | "STARTUP_NOT_JUDGEABLE"
   | "INVALID_PROTOTYPE_SCORE"
   | "INVALID_EXECUTION_SCORE"

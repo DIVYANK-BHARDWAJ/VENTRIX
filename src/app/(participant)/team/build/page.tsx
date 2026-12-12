@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { ForbiddenView } from "@/modules/auth/components/forbidden-view";
 import { requireSystemRole } from "@/modules/auth/server/guards";
 import { ForbiddenError, UnauthenticatedError } from "@/modules/auth/types";
+import { getRoundTwoResults } from "@/modules/judging/server/service";
 import { BuildWorkspace } from "@/modules/round-two/components/build-workspace";
 import { getMyRoundTwoStartup } from "@/modules/round-two/server/service";
 import { ParticipantShell } from "@/modules/teams/components/participant-shell";
@@ -33,14 +34,15 @@ export default async function TeamBuildPage() {
     redirect(redirectTarget);
   }
 
-  const [shellData, r2State] = await Promise.all([
+  const [shellData, r2State, r2Results] = await Promise.all([
     getParticipantShellData(ctx),
     getMyRoundTwoStartup(),
+    getRoundTwoResults(),
   ]);
 
   return (
     <ParticipantShell data={shellData}>
-      <BuildWorkspace initialState={r2State} />
+      <BuildWorkspace initialState={r2State} initialResults={r2Results} />
     </ParticipantShell>
   );
 }

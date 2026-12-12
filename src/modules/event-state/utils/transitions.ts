@@ -60,6 +60,8 @@ const ERROR_MESSAGES: Record<EventStateErrorCode, string> = {
     "That phase transition is not permitted from the current state.",
   ROUND_ONE_NOT_FINALIZED:
     "Round 1 must be finalized before advancing to Round 2.",
+  ROUND_TWO_NOT_FINALIZED:
+    "Round 2 judging must be finalized before advancing to Round 3.",
   R2_DEADLINE_NOT_SET:
     "Round 2 submission deadline must be set before advancing to R2_JUDGING.",
   R2_SUBMISSION_WINDOW_OPEN: "Round 2 submission deadline has not elapsed yet.",

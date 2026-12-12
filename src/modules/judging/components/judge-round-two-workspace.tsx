@@ -166,9 +166,9 @@ export function JudgeRoundTwoWorkspace({
         <Card>
           <CardContent className="pt-6">
             <p role="status" className="text-muted-foreground text-sm">
-              Round 2 judging is currently closed (Phase:{" "}
-              {initialWorkspace.phase}). Score submission is active only during{" "}
-              <strong>R2_JUDGING</strong>.
+              {initialWorkspace.isFinalized
+                ? "Round 2 Finalized — Scorecards Locked. You may review your historical scorecards read-only below."
+                : `Round 2 judging is currently closed (Phase: ${initialWorkspace.phase}). Score submission is active only during R2_JUDGING.`}
             </p>
           </CardContent>
         </Card>

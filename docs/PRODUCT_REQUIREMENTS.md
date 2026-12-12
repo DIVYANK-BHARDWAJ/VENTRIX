@@ -75,3 +75,22 @@
 - **Minimum Investment Consistency (`OQ-019` / `DEC-022`)**: `min_investment_ec >= 50` and `min_investment_ec <= (post_money_val - pre_money_val)` enforced in PostgreSQL and Zod.
 - **Deadline-Based Finality (`OQ-020` / `DEC-023`)**: Latest valid persisted `startups` row at or before `event_state.r2_submission_ends_at` is final; no separate irreversible Final Submit button.
 - **Readiness & Judging Transition (`OQ-021` / `DEC-024`)**: `R2_BUILD -> R2_JUDGING` requires `r2_submission_ends_at` to exist and `NOW() >= r2_submission_ends_at`; missing/incomplete teams are classified `INCOMPLETE` and excluded from `get_round_two_judgeable_startups()`, without blocking judging.
+
+## Round 2 Finalization & Qualification Clarifications (EWE-010R1)
+
+- **Judge Coverage (`OQ-005`, `OQ-022` / `DEC-026`, `DEC-027`)**: Every active `JUDGE` must score every `READY` Round 2 startup (`J * Q` required scorecards). Missing scores are neither `0` nor excluded; `finalize_round_two()` is blocked (`NO_ACTIVE_JUDGES` / `JUDGING_INCOMPLETE`) until complete.
+- **Round 2 Ranking & Cutoff Tie-Break (`OQ-023` / `DEC-028`)**: Rank `READY` teams by `cumulative_r2 DESC`, `round2_score DESC`, `r1_normalized_score DESC`, `r1_avg_time_rem_ms DESC`, `team_id ASC`, promoting `LEAST(r2_advance_limit, eligible_complete_teams)` to `QUALIFIED_R3` and marking remaining/incomplete teams `ELIMINATED_R2`.
+
+## Round 3 Founder Offer Authority Clarification (EWE-011R1 / OQ-024)
+
+- **Binding Authority (`DEC-030`)**: Only the target founder team's `CEO` (`team_role = 'CEO'`) may `ACCEPT` or `REJECT` incoming `PENDING` offers.
+- **Executive Visibility**: `CTO`, `CFO`, and `CMO` retain read-only visibility into incoming offers (`get_my_round_three_offers()`) for collaborative analysis; direct `accept_investment_offer()` or founder `withdraw_or_reject_offer()` calls by non-CEO roles fail with `CEO_AUTHORITY_REQUIRED`.
+- **Investor Withdrawal**: Unchanged (`investor_team_id` member may `WITHDRAW`).
+
+
+## Live Arena Market Rules Formalization (EWE-012R1 / DEC-032 to DEC-035)
+
+- **Deterministic Pitch Order (`OQ-025` / `DEC-032`)**: `r3_pitch_sequence` persists a deterministic seeded shuffle (`md5(seed_reference || ':' || startup_id)`) of all `QUALIFIED_R3` finalists (`1..F`), immutable once generated (`PITCH_ORDER_IMMUTABLE`).
+- **Negotiation-Only Investment Window (`OQ-026` / `DEC-033`)**: Offer placement, acceptance, rejection, and withdrawal are allowed only when `event_state.pitch_stage = 'NEGOTIATE'` (`INVESTMENT_WINDOW_CLOSED`).
+- **Current Startup Only (`OQ-027` / `DEC-034`)**: Offers and settlements may target only `event_state.active_pitch_startup_id` (`STARTUP_NOT_CURRENTLY_TRADING`).
+- **Slot-End Expiry (`OQ-028` / `DEC-035`)**: Closing `NEGOTIATE` via `ADVANCE_STAGE` or `NEXT_PITCH` atomically expires all still-`PENDING` offers for `active_pitch_startup_id` (`PENDING -> EXPIRED`) and refunds `reserved_ec -> available_ec` before advancing.

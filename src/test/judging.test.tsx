@@ -107,6 +107,7 @@ describe("EWE-010 Judging schemas, helpers, and JudgeRoundTwoWorkspace", () => {
       phase: "R2_JUDGING",
       serverNow: "2026-12-12T00:00:00Z",
       isScoringActive: true,
+      isFinalized: false,
       totalJudgeable: 0,
       scoredCount: 0,
       startups: [],
@@ -141,6 +142,7 @@ describe("EWE-010 Judging schemas, helpers, and JudgeRoundTwoWorkspace", () => {
       phase: "R2_JUDGING",
       serverNow: "2026-12-12T00:00:00Z",
       isScoringActive: true,
+      isFinalized: false,
       totalJudgeable: 2,
       scoredCount: 1,
       startups: [

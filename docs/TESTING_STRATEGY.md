@@ -42,3 +42,27 @@
 - `supabase/tests/r2_judging_verification.sql` verifies judge-only scoring (`submit_round_two_score`), 30-point rubric bounds, `READY`-only startup filtering, judge independence (`get_judge_round_two_workspace`), and dynamic `get_admin_judging_matrix()`.
 - `src/test/judging.test.tsx` verifies Zod rubric bounds, total preview, RPC error mapping, dynamic matrix parsing, and `/judge/round-2` workspace navigation/submission.
 - `finalize_round_two()` and `R2_JUDGING -> R3_ARENA_LIVE` transition guard remain deferred (`PARTIAL`) pending organizer resolution of `OQ-005`, `OQ-022`, and `OQ-023`.
+
+## Round 2 Finalization Verification (EWE-010R1)
+
+- `supabase/tests/r2_finalization_verification.sql` verifies `NO_ACTIVE_JUDGES`, `JUDGING_INCOMPLETE`, arithmetic mean, cumulative score, 5-level tie-break hierarchy, `ROUND_TWO_FINALIZED` score lock, `ROUND_TWO_NOT_FINALIZED` R3 guard, idempotency, `Q=0` safety, and participant results privacy.
+- Variable judge (`J=1, 2, 4, 8`), variable team/limit (`Q=1, 5, 8, 12, 20`; `L=8, 10, 15`), and concurrent finalization tests pass.
+
+## Round 3 Founder Offer Authority Verification (EWE-011R1)
+
+- `supabase/tests/r3_trading_verification.sql` verifies `CEO` accept/reject, `CTO`/`CFO`/`CMO` rejection (`CEO_AUTHORITY_REQUIRED`) leaving offer `PENDING`, wallet/equity/ledger unchanged, `CTO`/`CFO`/`CMO` read-only incoming-offer access, and investor `WITHDRAW`.
+- `src/test/trading.test.tsx` verifies `/team/arena` renders Accept/Reject controls for `CEO` and omits them for `CTO`/`CFO`/`CMO`.
+
+
+## Live Arena Market Rules Verification (EWE-012R1)
+
+- `supabase/tests/r3_arena_rules_verification.sql` verifies deterministic seeded shuffle (`r3_pitch_sequence`), immutability (`PITCH_ORDER_IMMUTABLE`), `INVESTMENT_WINDOW_CLOSED` across `IDLE`/`PITCH`/`QA`/`COMPLETE`, `STARTUP_NOT_CURRENTLY_TRADING` for non-active finalists, `NEGOTIATE`-window trading, slot-end expiry (`PENDING -> EXPIRED`) with `reserved_ec -> available_ec` refund, and market freeze interaction.
+- Variable-scale & concurrency checks verify `F = 1, 5, 8, 10, 20`, double-admin `START_PITCH` race safety, and concurrent accept/withdraw vs slot-closure lock safety.
+- `src/test/arena.test.tsx` and `src/test/event-state.test.tsx` verify `Init Pitch Order` controls, `MARKET OPEN` / `MARKET CLOSED` UI gating, and `EWE-012R1` error mappings.
+
+
+## Admin Control Tower Verification (EWE-013)
+
+- `supabase/tests/admin_control_tower_verification.sql` verifies `UNAUTHENTICATED` / `PARTICIPANT` / `JUDGE` rejection on `get_admin_control_tower_snapshot()`, full operational walkthrough (`LOBBY -> R3_MARKET_FROZEN`), failure guards (`ROUND_ONE_NOT_FINALIZED`, `R2_DEADLINE_NOT_SET`, `JUDGING_INCOMPLETE`, `ROUND_TWO_NOT_FINALIZED`, idempotent double freeze), and `audit_timeline`.
+- Concurrency, stale-admin, variable-scale (`8/20/50/80` teams, `1/2/4/8` judges, `1/5/10/20` finalists), and snapshot performance (`9.51 ms` at 80 teams / 8 judges / 20 finalists) verified live.
+- `src/test/admin-control-tower.test.tsx` verifies warning derivation, action availability, error mapping, zero-entity edge cases, audit timeline rendering, and irreversible confirmation UI.
