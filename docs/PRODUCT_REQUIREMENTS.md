@@ -94,3 +94,23 @@
 - **Negotiation-Only Investment Window (`OQ-026` / `DEC-033`)**: Offer placement, acceptance, rejection, and withdrawal are allowed only when `event_state.pitch_stage = 'NEGOTIATE'` (`INVESTMENT_WINDOW_CLOSED`).
 - **Current Startup Only (`OQ-027` / `DEC-034`)**: Offers and settlements may target only `event_state.active_pitch_startup_id` (`STARTUP_NOT_CURRENTLY_TRADING`).
 - **Slot-End Expiry (`OQ-028` / `DEC-035`)**: Closing `NEGOTIATE` via `ADVANCE_STAGE` or `NEXT_PITCH` atomically expires all still-`PENDING` offers for `active_pitch_startup_id` (`PENDING -> EXPIRED`) and refunds `reserved_ec -> available_ec` before advancing.
+
+
+## Final Scoring, Portfolio Valuation & Awards (EWE-014)
+
+- **Round 3 Judge Sections**: `R3_PITCH` (0–20), `R3_PERFORMANCE` (0–10), `R3_INVESTMENT_DOSSIER` (0–12) via `submit_round_three_score()`.
+- **Assessment Band Multipliers**: `EXCEPTIONAL = 2.00`, `STRONG = 1.50`, `MEETS = 1.00`, `WEAK = 0.75` via `set_startup_assessment_band()`.
+- **Awards**: `CHAMPION` (`argmax Total`), `BEST_STARTUP` (`argmax R2 + Perf`), `MASTER_INVESTOR` (`argmax InvStrategy`, tie-break `Portfolio Value`), `MOST_INNOVATIVE` (`argmax R2 Proto + R2 Exec + Perf`), `BEST_PITCH` (`argmax R3 Pitch`).
+- **Publication Guard**: `R3_MARKET_FROZEN -> RESULTS_PUBLISHED` requires `competition_finalizations` (`COMPETITION_RESULTS_NOT_FINALIZED`).
+
+
+## Final Scoring Formalizations (EWE-014R1 / DEC-037 to DEC-039)
+
+- **Multiplier Authority (`DEC-037`)**: `ADMIN` locks consensus `assessment_band` via `set_startup_assessment_band()`.
+- **Deterministic Tie-Breaks (`DEC-038`)**:
+  - `CHAMPION`: `grand_total DESC, portfolio_value DESC, round2_score DESC, round1_score DESC, team_id ASC`
+  - `BEST_STARTUP`: `round2_score + performance_score DESC, performance_score DESC, round2_score DESC, grand_total DESC, team_id ASC`
+  - `MASTER_INVESTOR`: `investment_strategy_score DESC, portfolio_value DESC, portfolio_bonus DESC, grand_total DESC, team_id ASC`
+  - `MOST_INNOVATIVE`: `r2_proto_avg + r2_exec_avg + performance_score DESC, r2_proto_avg DESC, r2_exec_avg DESC, performance_score DESC, team_id ASC`
+  - `BEST_PITCH`: `round3_pitch_score DESC, grand_total DESC, round2_score DESC, team_id ASC`
+- **Zero Finalists (`DEC-039`)**: `F = 0` fails with `NO_QUALIFIED_FINALISTS`.

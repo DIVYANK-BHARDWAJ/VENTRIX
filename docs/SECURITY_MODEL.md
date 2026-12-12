@@ -98,3 +98,15 @@ Every PostgreSQL `SECURITY DEFINER` RPC (`get_my_turn_view`, `submit_r1_decision
 - `get_admin_control_tower_snapshot()` (`SECURITY DEFINER SET search_path = ''`, `REVOKE ALL FROM PUBLIC, anon`, `GRANT EXECUTE TO authenticated`) rejects non-`ADMIN` callers (`UNAUTHENTICATED` / `NOT_ADMIN`).
 - Audit timeline joins `profiles` only for safe `full_name` / `system_role` display labels (no emails, tokens, or secrets).
 - `mapAdminRpcError()` maps database errors to safe operational messages without leaking constraint names, function bodies, or SQL text.
+
+
+## Final Scoring & Leaderboard Security (EWE-014)
+
+- `final_results` and `award_results` have `INSERT`/`UPDATE`/`DELETE` revoked from `anon` and `authenticated`; RLS `SELECT` is restricted to `ADMIN` before `RESULTS_PUBLISHED`.
+- `get_final_leaderboard()` returns empty standings/awards to non-admins prior to `RESULTS_PUBLISHED` and omits judge identities and individual scorecards.
+- `get_judge_round_three_workspace()` hides live target bid counts and total EC raised (`SEC-005`), exposing only anonymized investor dossier deal counts, sector counts, and rationales.
+
+
+## Realtime Broadcast Security (EWE-015)
+
+- Broadcast payloads never authorize phase transitions, wallet mutations, offer settlements, judge scores, or result publication; malicious fields in Broadcast payloads are ignored because clients always re-fetch authoritative state from `SECURITY DEFINER` PostgreSQL RPCs.

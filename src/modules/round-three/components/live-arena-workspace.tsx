@@ -12,10 +12,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { broadcastArenaHint } from "@/modules/realtime/client/arena-channel";
 import {
-  broadcastArenaHint,
-  subscribeArenaBroadcast,
-} from "@/modules/realtime/client/arena-channel";
+  isFreshServerTimestamp,
+  useResilientReconcile,
+} from "@/modules/realtime/client/use-resilient-reconcile";
 import { reconcileParticipantArenaAction } from "@/modules/round-three/server/actions";
 import type { ArenaPitchState } from "@/modules/round-three/types";
 import {
@@ -65,48 +66,32 @@ export function LiveArenaWorkspace({
   const reconcile = useCallback(async () => {
     const res = await reconcileParticipantArenaAction();
     if (res.ok) {
-      setArena(res.data.arena);
+      setArena((prev) =>
+        isFreshServerTimestamp(res.data.arena.serverNow, prev.serverNow)
+          ? res.data.arena
+          : prev
+      );
       setWallet(res.data.wallet);
       setOffers(res.data.offers);
       const t = Date.now();
       setSyncClientMs(t);
       setNowMs(t);
+      return true;
     }
+    return false;
   }, []);
 
+  useResilientReconcile({
+    fallbackIntervalMs: 15_000,
+    onReconcile: reconcile,
+  });
+
   useEffect(() => {
-    const unsubscribe = subscribeArenaBroadcast(() => {
-      void reconcile();
-    });
-    const onFocus = () => void reconcile();
-    const onOnline = () => void reconcile();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void reconcile();
-      }
-    };
-
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("online", onOnline);
-    document.addEventListener("visibilitychange", onVisibility);
-
-    const reconcileTimer = setInterval(() => {
-      void reconcile();
-    }, 15000);
-
     const tickTimer = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
-
-    return () => {
-      unsubscribe();
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("online", onOnline);
-      document.removeEventListener("visibilitychange", onVisibility);
-      clearInterval(reconcileTimer);
-      clearInterval(tickTimer);
-    };
-  }, [reconcile]);
+    return () => clearInterval(tickTimer);
+  }, []);
 
   if (wallet.teamStatus !== "QUALIFIED_R3") {
     return (

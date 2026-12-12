@@ -34,3 +34,10 @@ Maintain strict module boundaries inside the modular monolith:
 - **Database Migrations**: All schema, RLS, and RPC changes must be version-controlled SQL migrations—never manual dashboard edits in production.
 - **Protected Operations**: Explicit user approval is required before destructive DB resets, paid infrastructure upgrades (Supabase Pro), or production deployments.
 - **Verification**: Report only actually executed test results; mark unexecuted checks `NOT_RUN`.
+
+
+## Realtime Resilience Standards (EWE-015)
+
+- All live client surfaces must reconcile via `useResilientReconcile()` against authoritative PostgreSQL RPCs or server refresh; never treat Broadcast payloads as authoritative state.
+- Mutations must never be blindly retried without server idempotency keys, `UNIQUE` constraints, or `SELECT ... FOR UPDATE` state guards.
+- Subscriptions and `window`/`document` listeners must clean up deterministically on unmount.

@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "event_state": {
+            "award_results": {
+                  Row: {
+                    "award_key": string,"award_title": string,"finalized_at": string,"metric_value": number,"startup_id": string,"startup_name": string,"team_id": string,"team_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "award_key": string,"award_title": string,"finalized_at"?: string,"metric_value": number,"startup_id": string,"startup_name": string,"team_id": string,"team_name": string
+                  }
+                  Update: {
+                    "award_key"?: string,"award_title"?: string,"finalized_at"?: string,"metric_value"?: number,"startup_id"?: string,"startup_name"?: string,"team_id"?: string,"team_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "award_results_startup_id_fkey"
+      columns: ["startup_id"]
+isOneToOne: false
+      referencedRelation: "startups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "award_results_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"competition_finalizations": {
+                  Row: {
+                    "active_judge_count": number,"actor_user_id": string,"finalist_count": number,"finalized_at": string,"id": string,"p_max": number,"p_min": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_judge_count": number,"actor_user_id": string,"finalist_count": number,"finalized_at"?: string,"id"?: string,"p_max": number,"p_min": number
+                  }
+                  Update: {
+                    "active_judge_count"?: number,"actor_user_id"?: string,"finalist_count"?: number,"finalized_at"?: string,"id"?: string,"p_max"?: number,"p_min"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "competition_finalizations_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_state": {
                   Row: {
                     "active_pitch_startup_id": string | null,"completed_pitch_startup_ids": (string)[],"id": number,"phase": string,"pitch_ends_at": string | null,"pitch_sequence_position": number,"pitch_stage": string,"pitch_started_at": string | null,"r1_advance_limit": number,"r1_current_turn": number,"r2_advance_limit": number,"r2_submission_ends_at": string | null,"turn_ends_at": string | null,"updated_at": string,"wallets_frozen": boolean
                   }
@@ -60,6 +106,32 @@ isOneToOne: false
       columns: ["actor_user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"final_results": {
+                  Row: {
+                    "assessment_band": string,"available_ec": number,"domain": string,"final_rank": number,"finalized_at": string,"grand_total": number,"invested_ec": number,"investment_strategy_score": number,"judge_dossier_score": number,"performance_multiplier": number,"performance_score": number,"portfolio_bonus": number,"portfolio_value": number,"r2_exec_avg": number,"r2_proto_avg": number,"round1_score": number,"round2_score": number,"round3_pitch_score": number,"startup_id": string,"startup_name": string,"team_id": string,"team_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assessment_band": string,"available_ec": number,"domain": string,"final_rank": number,"finalized_at"?: string,"grand_total": number,"invested_ec": number,"investment_strategy_score": number,"judge_dossier_score": number,"performance_multiplier": number,"performance_score": number,"portfolio_bonus": number,"portfolio_value": number,"r2_exec_avg": number,"r2_proto_avg": number,"round1_score": number,"round2_score": number,"round3_pitch_score": number,"startup_id": string,"startup_name": string,"team_id": string,"team_name": string
+                  }
+                  Update: {
+                    "assessment_band"?: string,"available_ec"?: number,"domain"?: string,"final_rank"?: number,"finalized_at"?: string,"grand_total"?: number,"invested_ec"?: number,"investment_strategy_score"?: number,"judge_dossier_score"?: number,"performance_multiplier"?: number,"performance_score"?: number,"portfolio_bonus"?: number,"portfolio_value"?: number,"r2_exec_avg"?: number,"r2_proto_avg"?: number,"round1_score"?: number,"round2_score"?: number,"round3_pitch_score"?: number,"startup_id"?: string,"startup_name"?: string,"team_id"?: string,"team_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "final_results_startup_id_fkey"
+      columns: ["startup_id"]
+isOneToOne: false
+      referencedRelation: "startups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "final_results_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: true
+      referencedRelation: "teams"
       referencedColumns: ["id"]
     }
                   ]
@@ -403,6 +475,9 @@ isOneToOne: false
 "current_team_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"finalize_competition_results":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "finalize_round_one":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -425,6 +500,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_event_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_final_leaderboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_judge_round_three_workspace":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_judge_round_two_workspace":
@@ -490,8 +571,14 @@ isOneToOne: false
 "set_r2_deadline":
 { Args: { "p_ends_at": string }; Returns: Json
                            },
+"set_startup_assessment_band":
+{ Args: { "p_assessment_band": string,"p_startup_id": string }; Returns: Json
+                           },
 "submit_r1_decision":
 { Args: { "p_decision": Json,"p_turn": number }; Returns: Json
+                           },
+"submit_round_three_score":
+{ Args: { "p_dossier_score": number,"p_performance_score": number,"p_pitch_score": number,"p_team_id": string }; Returns: Json
                            },
 "submit_round_two_score":
 { Args: { "p_business": number,"p_execution": number,"p_finance": number,"p_pitch": number,"p_prototype": number,"p_team_id": string }; Returns: Json

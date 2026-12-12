@@ -44,6 +44,11 @@ vi.mock("@/modules/round-three/server/actions", () => ({
   adminInitializePitchSequenceAction: vi.fn(),
 }));
 
+vi.mock("@/modules/leaderboard/server/actions", () => ({
+  adminFinalizeCompetitionAction: vi.fn(),
+  adminSetAssessmentBandAction: vi.fn(),
+}));
+
 vi.mock("@/modules/realtime/client/arena-channel", () => ({
   broadcastArenaHint: vi.fn(),
   subscribeArenaBroadcast: vi.fn(() => vi.fn()),
@@ -259,7 +264,9 @@ describe("EWE-013 Admin Control Tower Helpers & UI", () => {
     expect(
       screen.getByText(/Round 2 finalized: 4 finalists, 4 eliminated/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/Publish Results \(EWE-014\)/i)).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /^Publish Results$/i })
+    ).toBeDisabled();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Freeze & Reconcile/i })

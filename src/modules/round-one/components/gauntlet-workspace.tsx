@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useResilientReconcile } from "@/modules/realtime/client/use-resilient-reconcile";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,16 @@ export function GauntletWorkspace({
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleReconcile = useCallback(async () => {
+    router.refresh();
+    return true;
+  }, [router]);
+
+  useResilientReconcile({
+    fallbackIntervalMs: 15_000,
+    onReconcile: handleReconcile,
+  });
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 500);

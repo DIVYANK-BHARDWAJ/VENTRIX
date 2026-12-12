@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,19 @@ import type {
   AdminActionKey,
   AdminControlTowerSnapshot,
 } from "@/modules/admin/types";
+import {
+  adminFinalizeCompetitionAction,
+  adminSetAssessmentBandAction,
+} from "@/modules/leaderboard/server/actions";
+import type { JudgeRoundThreeFinalist } from "@/modules/leaderboard/types";
 import { advanceNextPhaseAction } from "@/modules/event-state/server/actions";
 import { getPhaseLabel } from "@/modules/event-state/utils/transitions";
 import { adminFinalizeRoundTwoAction } from "@/modules/judging/server/actions";
+import { broadcastArenaHint } from "@/modules/realtime/client/arena-channel";
 import {
-  broadcastArenaHint,
-  subscribeArenaBroadcast,
-} from "@/modules/realtime/client/arena-channel";
+  isFreshServerTimestamp,
+  useResilientReconcile,
+} from "@/modules/realtime/client/use-resilient-reconcile";
 import {
   adminFinalizeRoundOneAction,
   adminResolveR1TurnAction,
@@ -42,7 +48,12 @@ import {
 } from "@/modules/trading/server/actions";
 
 type ConfirmableAction =
-  "LOCK_ROUND_1" | "FINALIZE_ROUND_1" | "FINALIZE_ROUND_2" | "FREEZE_MARKET";
+  | "LOCK_ROUND_1"
+  | "FINALIZE_ROUND_1"
+  | "FINALIZE_ROUND_2"
+  | "FREEZE_MARKET"
+  | "FINALIZE_COMPETITION"
+  | "PUBLISH_RESULTS";
 
 const CONFIRM_MESSAGES: Record<ConfirmableAction, string> = {
   LOCK_ROUND_1:
@@ -53,12 +64,20 @@ const CONFIRM_MESSAGES: Record<ConfirmableAction, string> = {
     "Finalize Round 2 now? This locks judge scores, computes cumulative rankings, and promotes Round 3 finalists.",
   FREEZE_MARKET:
     "Freeze & reconcile the market now? All remaining PENDING offers will be expired and refunded to investor wallets.",
+  FINALIZE_COMPETITION:
+    "Finalize competition results now? This computes portfolio valuations, grand totals, and all 5 awards immutably.",
+  PUBLISH_RESULTS:
+    "Publish final results now? The /leaderboard will become visible to all participants.",
 };
 
 export function AdminControlTower({
   initialSnapshot,
+  initialResultsFinalized = false,
+  initialFinalistBands = [],
 }: Readonly<{
   initialSnapshot: AdminControlTowerSnapshot;
+  initialResultsFinalized?: boolean;
+  initialFinalistBands?: readonly JudgeRoundThreeFinalist[];
 }>) {
   const router = useRouter();
   const [snapshot, setSnapshot] =
@@ -85,19 +104,24 @@ export function AdminControlTower({
   const refreshSnapshot = useCallback(async () => {
     const res = await getAdminControlTowerSnapshotAction();
     if (res.ok) {
-      setSnapshot(res.snapshot);
+      setSnapshot((prev) =>
+        isFreshServerTimestamp(
+          res.snapshot.phaseStatus.serverNow,
+          prev.phaseStatus.serverNow
+        )
+          ? res.snapshot
+          : prev
+      );
       return true;
     }
     setError(res.message);
     return false;
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = subscribeArenaBroadcast(() => {
-      void refreshSnapshot();
-    });
-    return unsubscribe;
-  }, [refreshSnapshot]);
+  const { connectionStatus, triggerReconcile } = useResilientReconcile({
+    fallbackIntervalMs: 15_000,
+    onReconcile: refreshSnapshot,
+  });
 
   async function runAdminAction(
     fn: () => Promise<{ ok: boolean; message?: string }>,
@@ -154,12 +178,13 @@ export function AdminControlTower({
               >
                 Wallets: {phaseStatus.walletsFrozen ? "FROZEN" : "ACTIVE"}
               </Badge>
+              <Badge variant="outline">Sync: {connectionStatus}</Badge>
             </div>
             <Button
               variant="outline"
               size="sm"
               disabled={loading}
-              onClick={() => void refreshSnapshot()}
+              onClick={() => void triggerReconcile("manual")}
             >
               Refresh Snapshot
             </Button>
@@ -223,6 +248,16 @@ export function AdminControlTower({
                             () => adminFreezeMarketAction(),
                             "Market frozen and reconciled.",
                             "market_changed"
+                          );
+                        } else if (confirmAction === "FINALIZE_COMPETITION") {
+                          void runAdminAction(
+                            () => adminFinalizeCompetitionAction(),
+                            "Competition results finalized."
+                          );
+                        } else if (confirmAction === "PUBLISH_RESULTS") {
+                          void runAdminAction(
+                            () => advanceNextPhaseAction(),
+                            "Published final competition results (RESULTS_PUBLISHED)."
                           );
                         }
                       }}
@@ -349,8 +384,31 @@ export function AdminControlTower({
                 Move to R3 Arena
               </Button>
             )}
-            <Button variant="outline" disabled>
-              Publish Results (EWE-014)
+            <Button
+              variant="outline"
+              disabled={
+                loading ||
+                phaseStatus.phase !== "R3_MARKET_FROZEN" ||
+                initialResultsFinalized
+              }
+              onClick={() => setConfirmAction("FINALIZE_COMPETITION")}
+            >
+              {initialResultsFinalized
+                ? "Results Finalized"
+                : "Finalize Results"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={
+                loading ||
+                phaseStatus.phase !== "R3_MARKET_FROZEN" ||
+                !initialResultsFinalized
+              }
+              onClick={() => setConfirmAction("PUBLISH_RESULTS")}
+            >
+              {phaseStatus.phase === "RESULTS_PUBLISHED"
+                ? "Results Published"
+                : "Publish Results"}
             </Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -706,6 +764,76 @@ export function AdminControlTower({
           </CardContent>
         </Card>
       </div>
+
+      {/* Final Scoring, Multipliers & Results Panel */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-lg">
+              Final Scoring &amp; Assessment Bands
+            </CardTitle>
+            <Badge variant={initialResultsFinalized ? "secondary" : "outline"}>
+              {initialResultsFinalized
+                ? "Results Finalized"
+                : "Pending Finalization"}
+            </Badge>
+          </div>
+          <CardDescription>
+            Assign startup performance multipliers (2.0x / 1.5x / 1.0x / 0.75x)
+            and finalize/publish results.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs">
+          {initialFinalistBands.length === 0 ? (
+            <p className="text-muted-foreground">No QUALIFIED_R3 finalists.</p>
+          ) : (
+            <div className="space-y-2">
+              {initialFinalistBands.map((f) => (
+                <div
+                  key={f.startupId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2"
+                >
+                  <div>
+                    <span className="font-semibold">{f.startupName}</span> (
+                    {f.teamName}) — Band:{" "}
+                    <span className="font-medium">
+                      {f.assessmentBand ?? "UNASSIGNED"} ({f.multiplier}x)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {(["EXCEPTIONAL", "STRONG", "MEETS", "WEAK"] as const).map(
+                      (band) => (
+                        <Button
+                          key={band}
+                          size="sm"
+                          variant={
+                            f.assessmentBand === band ? "default" : "outline"
+                          }
+                          disabled={
+                            loading ||
+                            initialResultsFinalized ||
+                            (phaseStatus.phase !== "R3_ARENA_LIVE" &&
+                              phaseStatus.phase !== "R3_MARKET_FROZEN")
+                          }
+                          onClick={() =>
+                            void runAdminAction(
+                              () =>
+                                adminSetAssessmentBandAction(f.startupId, band),
+                              `Assigned ${band} band to ${f.startupName}.`
+                            )
+                          }
+                        >
+                          {band}
+                        </Button>
+                      )
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Audit Timeline */}
       <Card>

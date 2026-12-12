@@ -5,7 +5,15 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 export const ARENA_BROADCAST_CHANNEL = "ventrix:arena";
 
 export type ArenaBroadcastEvent =
-  "pitch_changed" | "market_changed" | "offer_changed";
+  | "pitch_changed"
+  | "market_changed"
+  | "offer_changed"
+  | "phase_changed"
+  | "turn_changed"
+  | "results_published";
+
+export type RealtimeConnectionStatus =
+  "live" | "reconnecting" | "offline" | "syncing";
 
 export interface ArenaBroadcastPayload {
   readonly event: ArenaBroadcastEvent;
@@ -13,12 +21,13 @@ export interface ArenaBroadcastPayload {
 }
 
 /**
- * Subscribes to the Supabase Realtime Broadcast channel for Arena state hints.
- * Broadcast messages never carry authoritative balances or permissions; callers
- * always reconcile authoritative state via PostgreSQL RPCs.
+ * Subscribes to the Supabase Realtime Broadcast channel for Arena & competition hints.
+ * Broadcast messages never carry authoritative balances, roles, or permissions;
+ * callers always reconcile authoritative state via PostgreSQL RPCs.
  */
 export function subscribeArenaBroadcast(
-  onHint: (payload: ArenaBroadcastPayload) => void
+  onHint: (payload: ArenaBroadcastPayload) => void,
+  onStatusChange?: (status: RealtimeConnectionStatus) => void
 ): () => void {
   const supabase = createBrowserSupabaseClient();
   const channel = supabase.channel(ARENA_BROADCAST_CHANNEL);
@@ -31,7 +40,16 @@ export function subscribeArenaBroadcast(
         sentAt: data?.sentAt ?? new Date().toISOString(),
       });
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (!onStatusChange) return;
+      if (status === "SUBSCRIBED") {
+        onStatusChange("live");
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        onStatusChange("reconnecting");
+      } else if (status === "CLOSED") {
+        onStatusChange("offline");
+      }
+    });
 
   return () => {
     void supabase.removeChannel(channel);
@@ -52,6 +70,7 @@ export async function broadcastArenaHint(
         sentAt: new Date().toISOString(),
       } satisfies ArenaBroadcastPayload,
     });
+    void supabase.removeChannel(channel);
   } catch {
     // Non-fatal: periodic/focus reconciliation guarantees eventual consistency.
   }

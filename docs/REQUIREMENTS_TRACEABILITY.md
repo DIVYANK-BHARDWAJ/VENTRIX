@@ -55,3 +55,9 @@ Every requirement ID below maps directly to [docs/PRODUCT_REQUIREMENTS.md](file:
 - `OQ-025`, `OQ-026`, `OQ-027`, and `OQ-028` resolved by `DEC-032`, `DEC-033`, `DEC-034`, and `DEC-035` (`20261212043000_arena_market_rules_formalization.sql`), verified in `supabase/tests/r3_arena_rules_verification.sql`.
 
 - **EWE-013 Admin Control Tower**: `get_admin_control_tower_snapshot()` (`20261213010000_admin_control_tower_snapshot.sql`), `AdminControlTower` (`src/modules/admin/`), verified in `supabase/tests/admin_control_tower_verification.sql` and `src/test/admin-control-tower.test.tsx`.
+
+- **EWE-014 Final Scoring, Leaderboard & Awards**: `20261213020000_final_scoring_and_awards.sql`, `src/modules/leaderboard/`, `/judge/round-3`, `/leaderboard`, verified in `supabase/tests/final_scoring_verification.sql` and `src/test/leaderboard.test.tsx`. (`OQ-029`–`OQ-031` open.)
+
+- **EWE-014R1 Final Scoring Rules**: `OQ-029`, `OQ-030`, and `OQ-031` resolved by `DEC-037`, `DEC-038`, and `DEC-039` (`20261213030000_final_scoring_tie_breaks.sql`), verified in `supabase/tests/final_scoring_verification.sql`.
+
+- **EWE-015 Realtime Recovery & Resilience**: `src/modules/realtime/client/use-resilient-reconcile.ts`, enhanced `arena-channel.ts`, wired across Admin Control Tower, Live Arena, Gauntlet, and Leaderboard; verified in `src/test/realtime-resilience.test.tsx`.

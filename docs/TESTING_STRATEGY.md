@@ -66,3 +66,21 @@
 - `supabase/tests/admin_control_tower_verification.sql` verifies `UNAUTHENTICATED` / `PARTICIPANT` / `JUDGE` rejection on `get_admin_control_tower_snapshot()`, full operational walkthrough (`LOBBY -> R3_MARKET_FROZEN`), failure guards (`ROUND_ONE_NOT_FINALIZED`, `R2_DEADLINE_NOT_SET`, `JUDGING_INCOMPLETE`, `ROUND_TWO_NOT_FINALIZED`, idempotent double freeze), and `audit_timeline`.
 - Concurrency, stale-admin, variable-scale (`8/20/50/80` teams, `1/2/4/8` judges, `1/5/10/20` finalists), and snapshot performance (`9.51 ms` at 80 teams / 8 judges / 20 finalists) verified live.
 - `src/test/admin-control-tower.test.tsx` verifies warning derivation, action availability, error mapping, zero-entity edge cases, audit timeline rendering, and irreversible confirmation UI.
+
+
+## Final Scoring, Leaderboard & Awards Verification (EWE-014)
+
+- `supabase/tests/final_scoring_verification.sql` verifies reference portfolio (`300 + 200*2.0 + 100*1.5 + 150*0.75 = 962.50 EC`), all 5 awards, `MULTIPLIER_NOT_ASSIGNED`, `R3_JUDGING_INCOMPLETE`, `RESERVED_BALANCE_NONZERO`, `COMPETITION_RESULTS_NOT_FINALIZED`, pre-publication privacy, and table immutability.
+- `verify_ewe014_scale_concurrency.mjs` verifies `F = 1, 5, 8, 10, 20` (with `4.00` equality bonus), concurrent `finalize_competition_results()`, and concurrent `RESULTS_PUBLISHED` transition.
+- `src/test/leaderboard.test.tsx` verifies Round 3 rubric schemas, error mapping, pre-publication view, and published standings/awards rendering.
+
+
+## Final Scoring Rule Formalization Verification (EWE-014R1)
+
+- `supabase/tests/final_scoring_verification.sql` verifies `set_startup_assessment_band()` role guards, zero-finalist `NO_QUALIFIED_FINALISTS` rejection, and exact tie-break winners (including `team_id ASC` fallback) for all 5 awards.
+
+
+## Realtime Recovery & Resilience Verification (EWE-015)
+
+- `src/test/realtime-resilience.test.tsx` verifies in-flight coalescing (`1` active + `1` trailing), exponential backoff + bounded jitter, out-of-order snapshot timestamp rejection, `+5m`/`-5m` clock-drift compensation, `focus`/`visibility`/`online` triggers, and leak-free subscription cleanup across mount/unmount cycles.
+- `verify_ewe015_resilience.mjs` verifies 10-client 210-event convergence (including duplicate, out-of-order, and malicious payloads) and p50/p95 snapshot timings at 80 teams / 8 judges / 20 finalists.

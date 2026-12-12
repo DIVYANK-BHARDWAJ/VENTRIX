@@ -110,3 +110,10 @@ VENTRIX uses a **modular monolithic architecture** deployed on **Vercel** and **
 - **Unified Command Surface (`/admin`)**: [AdminControlTower](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/modules/admin/components/admin-control-tower.tsx) unifies Global Phase Control, Round 1, Round 2 Submissions, Judging Progress, Round 3 Initialization, Live Arena Controls, Market Freeze & Reconciliation, Operational Warnings, Action Availability Matrix, and Audit Timeline.
 - **Single-Call Snapshot**: `get_admin_control_tower_snapshot()` (`ADMIN`-only `SECURITY DEFINER`) aggregates all competition counts and audit events in one PostgreSQL pass without N+1 queries.
 - **Downstream Scope**: `RESULTS_PUBLISHED` (final portfolio valuation, judge multiplier, investment strategy score, grand total scoring, and awards) remains disabled until **EWE-014**.
+
+
+## Final Scoring, Leaderboard & Awards (EWE-014)
+
+- **100-Point Grand Total**: `Round 1 (0–20) + Round 2 (0–30) + Round 3 Pitch (0–20) + Investment Strategy (0–20: 0–12 Judge Dossier + 0–8 Portfolio Bonus) + Performance (0–10)`.
+- **Portfolio Valuation & Normalization**: `Available EC + SUM(Accepted Investment EC * Target Startup Multiplier)` (`2.0x / 1.5x / 1.0x / 0.75x`), with `4.00 / 8.00` equality midpoint (`OQ-006` / `DEC-008`).
+- **Routes**: `/judge/round-3` (Round 3 Judge Portal) and `/leaderboard` (Final Standings & 5 Automated Awards, gated on `RESULTS_PUBLISHED`).

@@ -144,3 +144,22 @@ stateDiagram-v2
 - **Snapshot RPC (`20261213010000_admin_control_tower_snapshot.sql`)**: `public.get_admin_control_tower_snapshot()` returns `phase_status`, `team_counts`, `round_one`, `round_two`, `judging`, `round_three` (including `market`), and `audit_timeline` (last 30 events across `event_state_transitions`, `r1_finalizations`, `r2_finalizations`, `r3_wallet_initializations`, and `r3_pitch_sequence`).
 - **Action & Warning Derivation (`src/modules/admin/utils/helpers.ts`)**: `deriveAdminWarnings()` and `deriveAdminActionAvailability()` compute advisory UI state from the authoritative server snapshot, while PostgreSQL RPCs remain the final authority for all state and financial guards.
 - **Multi-Admin & Reconnect Safety**: Broadcast hints (`subscribeArenaBroadcast`) trigger `getAdminControlTowerSnapshotAction()` re-fetch; stale admin actions rejected by PostgreSQL automatically reconcile the UI snapshot.
+
+
+## Final Scoring & Leaderboard Architecture (EWE-014)
+
+- **Immutable Result Tables (`20261213020000_final_scoring_and_awards.sql`)**: `competition_finalizations`, `final_results`, and `award_results`.
+- **Authoritative Finalization**: `finalize_competition_results()` (`ADMIN`-only `SECURITY DEFINER`) validates `R3_MARKET_FROZEN`, `wallets_frozen = TRUE`, R1/R2 finalizations, zero `PENDING` offers, zero `reserved_ec`, all startup `assessment_band` assignments, and complete `3 * J * F` Round 3 judge scorecards before computing deterministic `NUMERIC` standings and awards.
+- **UI**: [final-leaderboard-view.tsx](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/modules/leaderboard/components/final-leaderboard-view.tsx) (`/leaderboard`), [judge-round-three-workspace.tsx](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/modules/leaderboard/components/judge-round-three-workspace.tsx) (`/judge/round-3`), and Admin Final Scoring panel.
+
+
+## Final Scoring Tie-Break & Zero-Finalist Alignment (EWE-014R1)
+
+- Updated `finalize_competition_results()` in `20261213030000_final_scoring_tie_breaks.sql` to enforce `DEC-037`, `DEC-038`, and `DEC-039`.
+
+
+## Realtime Recovery & Resilience Architecture (EWE-015)
+
+- **Hint-Only Broadcast (`src/modules/realtime/client/arena-channel.ts`)**: `subscribeArenaBroadcast()` delivers non-authoritative hints (`pitch_changed`, `market_changed`, `offer_changed`, `phase_changed`, `turn_changed`, `results_published`) and socket connection state (`live`, `reconnecting`, `offline`, `syncing`).
+- **Standardized Reconcile Coordinator (`src/modules/realtime/client/use-resilient-reconcile.ts`)**: `createReconcileCoordinator()` + `useResilientReconcile()` coalesce concurrent triggers (`1` active + max `1` trailing), apply exponential backoff (`1.5s..15s`) with bounded `25%` jitter, subscribe to `focus`, `visibilitychange`, `online`/`offline`, and jittered periodic fallback (`15s` live surfaces / `30s` leaderboard).
+- **Freshness & Clock Drift**: `isFreshServerTimestamp()` discards out-of-order stale snapshots, and `computeServerClockOffsetMs()` anchors countdowns to `serverNow` so `+5m`/`-5m` local clock drift cannot alter deadlines.

@@ -40,3 +40,21 @@
 | `DEC-033` | Restrict `place_investment_offer`, `accept_investment_offer`, and `withdraw_or_reject_offer` strictly to `pitch_stage = 'NEGOTIATE'` (`INVESTMENT_WINDOW_CLOSED`) | `ENGINEERING_DECISION` | Approved (`EWE-012R1`, resolves `OQ-026`): Enforces self-contained 1-minute live deal-making windows | Trading open during `PITCH` or `QA` | `APPROVED` |
 | `DEC-034` | Restrict Round 3 offer placement and settlement strictly to `event_state.active_pitch_startup_id` (`STARTUP_NOT_CURRENTLY_TRADING`) | `ENGINEERING_DECISION` | Approved (`EWE-012R1`, resolves `OQ-027`): Focuses all market liquidity on the active pitching startup | Trading against any finalist at any time | `APPROVED` |
 | `DEC-035` | Atomically expire (`PENDING -> EXPIRED`) and refund `reserved_ec -> available_ec` for all unresolved offers on `active_pitch_startup_id` via `_close_active_pitch_slot()` when `NEGOTIATE` closes | `ENGINEERING_DECISION` | Approved (`EWE-012R1`, resolves `OQ-028`): Zero stranded reservations between pitch slots | Carrying pending offers across pitches | `APPROVED` |
+
+
+## DEC-036 — Final Scoring, Portfolio Valuation & Publication Guard (`EWE-014`)
+- **Status**: `APPROVED` (Architecture & PRD Implementation; `OQ-029`–`OQ-031` surfaced for organizer confirmation)
+- **Summary**: Implemented `competition_finalizations`, `final_results`, `award_results`, `submit_round_three_score()`, `set_startup_assessment_band()`, `finalize_competition_results()`, `get_final_leaderboard()`, and `RESULTS_PUBLISHED` guard (`COMPETITION_RESULTS_NOT_FINALIZED`).
+
+
+## DEC-037 — Startup Performance Multiplier Authority (`OQ-029` / `EWE-014R1`)
+- **Status**: `APPROVED`
+- **Summary**: Startup assessment band multiplier (`EXCEPTIONAL=2.00`, `STRONG=1.50`, `MEETS=1.00`, `WEAK=0.75`) is an `ADMIN` consensus lock via `set_startup_assessment_band()`. Numeric multipliers are never accepted from clients, and all finalist startups must have a band before finalization (`MULTIPLIER_NOT_ASSIGNED`).
+
+## DEC-038 — Final Ranking & Award Tie-Break Hierarchies (`OQ-030` / `EWE-014R1`)
+- **Status**: `APPROVED`
+- **Summary**: Final ranking orders by `grand_total DESC, portfolio_value DESC, round2_score DESC, round1_score DESC, team_id ASC`. Each of the 5 awards (`CHAMPION`, `BEST_STARTUP`, `MASTER_INVESTOR`, `MOST_INNOVATIVE`, `BEST_PITCH`) uses its approved deterministic tie-break hierarchy (`20261213030000_final_scoring_tie_breaks.sql`), producing exactly 1 winner per award.
+
+## DEC-039 — Zero-Finalist Finalization Rejection (`OQ-031` / `EWE-014R1`)
+- **Status**: `APPROVED`
+- **Summary**: When `F = 0` (`QUALIFIED_R3` count is 0), `finalize_competition_results()` fails with `NO_QUALIFIED_FINALISTS` and creates zero `competition_finalizations`, `final_results`, or `award_results` rows; `RESULTS_PUBLISHED` remains blocked.
