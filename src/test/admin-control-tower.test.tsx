@@ -24,6 +24,7 @@ vi.mock("@/modules/round-one/server/actions", () => ({
   adminSetR1TurnAction: vi.fn(),
   adminResolveR1TurnAction: vi.fn(),
   adminFinalizeRoundOneAction: vi.fn(),
+  adminInitializeR1DynamicScenariosAction: vi.fn(),
 }));
 
 vi.mock("@/modules/round-two/server/actions", () => ({

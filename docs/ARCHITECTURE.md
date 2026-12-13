@@ -163,3 +163,36 @@ stateDiagram-v2
 - **Hint-Only Broadcast (`src/modules/realtime/client/arena-channel.ts`)**: `subscribeArenaBroadcast()` delivers non-authoritative hints (`pitch_changed`, `market_changed`, `offer_changed`, `phase_changed`, `turn_changed`, `results_published`) and socket connection state (`live`, `reconnecting`, `offline`, `syncing`).
 - **Standardized Reconcile Coordinator (`src/modules/realtime/client/use-resilient-reconcile.ts`)**: `createReconcileCoordinator()` + `useResilientReconcile()` coalesce concurrent triggers (`1` active + max `1` trailing), apply exponential backoff (`1.5s..15s`) with bounded `25%` jitter, subscribe to `focus`, `visibilitychange`, `online`/`offline`, and jittered periodic fallback (`15s` live surfaces / `30s` leaderboard).
 - **Freshness & Clock Drift**: `isFreshServerTimestamp()` discards out-of-order stale snapshots, and `computeServerClockOffsetMs()` anchors countdowns to `serverNow` so `+5m`/`-5m` local clock drift cannot alter deadlines.
+
+
+## Security & Hardening Architecture (EWE-016)
+
+- **Security Headers (`next.config.ts`)**: Configured `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self';`.
+- **Least-Privilege RLS Helpers (`20261213040000_security_hardening_ewe016.sql`)**: Revoked `PUBLIC` and `anon` `EXECUTE` privileges on `current_system_role()` and `current_team_id()`, restricting execution to `authenticated`.
+
+
+## Production Readiness & Provisioning Architecture (EWE-017)
+
+- `GET /api/health` (`src/app/api/health/route.ts`) verifies DB reachability without leaking secrets or internal schema.
+- `public.admin_provision_teams(p_teams JSONB)` and `public.get_pre_event_readiness()` (`20261213050000_production_readiness_and_provisioning.sql`) enforce `ADMIN`-only team provisioning during `LOBBY` and 13-point pre-event readiness validation.
+
+
+## Dynamic Round 1 Scenario Architecture (EWE-018)
+
+- `public.r1_team_scenarios` (`20261213060000_r1_dynamic_team_scenarios.sql`) persists deterministic per-team scenarios (`R1_DYNAMIC_V1`).
+- `initialize_round_one_team_scenarios()` is `ADMIN`-only, `LOBBY`-only, and idempotent (`ON CONFLICT DO NOTHING`).
+- `AdminControlTower` exposes `Init Dynamic R1 Scenarios` (`adminInitializeR1DynamicScenariosAction`).
+
+
+## UI Component & Design System Layer (EWE-019)
+
+- **Shared Presentation Primitives**: `src/components/ventrix/index.tsx` and `src/components/ventrix/shell.tsx` provide consistent dark-first terminal shells, panels, financial/metric cards, live indicators, timers, and state feedback across all 12 routes without coupling to domain logic.
+- **Design Tokens**: `src/app/globals.css` defines `--surface-1`..`3`, `--positive`, `--negative`, `--warning`, `--strategic`, `--border-strong`, `.tabular-financial`, and `.ventrix-grid-bg`.
+
+
+## Staff & Access Module (`src/modules/staff`) (EWE-020)
+
+- **Routes**: `/setup/bootstrap-admin` (one-time setup) and `/admin/staff` (`ADMIN`-only IAM workspace).
+- **Database**: `20261213070000_staff_provisioning_and_access.sql` adds `profiles.is_active`, `public.staff_audit_logs`, and hardened `SECURITY DEFINER` staff RPCs.
+- **Self-Service Team Creation (`EWE-020R3`)**: `20261213090000_participant_self_service_team_creation.sql` adds `create_team_and_claim_ceo(p_team_name, p_display_name)` (`LOBBY`-only, atomic `teams` insert + `CEO` profile assignment + `TEAM_CREATED_BY_PARTICIPANT` audit).
+- **Round 1 Advanced Cases (`EWE-021`)**: `teams.r1_archetype` and `teams.r1_modifiers` store deterministic archetype and cross-turn strategic modifiers; `admin_get_r1_simulation_overview()` exposes team states and active modifiers to Admins without leaking hidden role intel.

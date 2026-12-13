@@ -2,17 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import { ExternalLink, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import {
+  VentrixEmptyState,
+  VentrixErrorState,
+  VentrixMetric,
+  VentrixPanel,
+  VentrixStatus,
+  VentrixSuccessState,
+  VentrixWarningBanner,
+} from "@/components/ventrix";
 import { roundTwoRubricSchema } from "@/modules/judging/schemas/rubric";
 import { submitRoundTwoScoreAction } from "@/modules/judging/server/actions";
 import type {
@@ -99,7 +100,7 @@ export function JudgeRoundTwoWorkspace({
     if (!parsed.success) {
       setError(
         parsed.error.issues[0]?.message ??
-          "Please enter valid scores for all 5 rubric categories."
+          "Please fix the invalid score inputs."
       );
       return;
     }
@@ -113,21 +114,8 @@ export function JudgeRoundTwoWorkspace({
       }
 
       setStartups((prev) =>
-        prev.map((item) =>
-          item.teamId === selectedStartup.teamId
-            ? {
-                ...item,
-                myScore: {
-                  prototype: res.data.prototype,
-                  execution: res.data.execution,
-                  business: res.data.business,
-                  finance: res.data.finance,
-                  pitch: res.data.pitch,
-                  totalScore: res.data.totalScore,
-                  updatedAt: res.data.updatedAt,
-                },
-              }
-            : item
+        prev.map((s) =>
+          s.teamId === selectedStartup.teamId ? { ...s, myScore: res.data } : s
         )
       );
       setSuccessMsg(
@@ -141,60 +129,57 @@ export function JudgeRoundTwoWorkspace({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary">Judge Portal — Round 2</Badge>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">Phase: {initialWorkspace.phase}</Badge>
-              <Badge>
-                Scored: {scoredCount} / {startups.length}
-              </Badge>
-            </div>
+      <VentrixPanel
+        title="Round 2 Evaluation — The Build & Value"
+        subtitle="Independent 30-point rubric. You only see your own scorecards; other judges' unpublished scores are isolated."
+        accentTop
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <VentrixStatus
+              label={`Phase: ${initialWorkspace.phase}`}
+              tone="neutral"
+            />
+            <VentrixStatus
+              label={`Scored: ${scoredCount} / ${startups.length}`}
+              tone={
+                scoredCount === startups.length && startups.length > 0
+                  ? "positive"
+                  : "accent"
+              }
+            />
           </div>
-          <CardTitle className="text-2xl font-bold">
-            Round 2 Evaluation — The Build &amp; Value
-          </CardTitle>
-          <CardDescription>
-            Independent 30-point rubric. You only see your own scorecards; other
-            judges&apos; unpublished scores are isolated.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
-      {!initialWorkspace.isScoringActive ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p role="status" className="text-muted-foreground text-sm">
-              {initialWorkspace.isFinalized
+        }
+      >
+        {!initialWorkspace.isScoringActive ? (
+          <VentrixWarningBanner
+            title={
+              initialWorkspace.isFinalized
+                ? "Scorecards Locked"
+                : "Judging Closed"
+            }
+            message={
+              initialWorkspace.isFinalized
                 ? "Round 2 Finalized — Scorecards Locked. You may review your historical scorecards read-only below."
-                : `Round 2 judging is currently closed (Phase: ${initialWorkspace.phase}). Score submission is active only during R2_JUDGING.`}
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
+                : `Round 2 judging is currently closed (Phase: ${initialWorkspace.phase}). Score submission is active only during R2_JUDGING.`
+            }
+          />
+        ) : null}
+      </VentrixPanel>
 
       {startups.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p role="status" className="text-muted-foreground text-sm">
-              Zero READY judgeable startups are currently available.
-            </p>
-          </CardContent>
-        </Card>
+        <VentrixPanel title="Judgeable Queue">
+          <VentrixEmptyState
+            title="Zero READY Judgeable Startups"
+            description="Zero READY judgeable startups are currently available."
+          />
+        </VentrixPanel>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                Judgeable Startups ({startups.length})
-              </CardTitle>
-              <CardDescription>
-                Only READY submissions appear here.
-              </CardDescription>
-            </CardHeader>
-            <Separator />
-            <CardContent className="space-y-2 pt-4">
+          <VentrixPanel
+            title={`Judgeable Startups (${startups.length})`}
+            subtitle="Only READY submissions appear here."
+          >
+            <div className="space-y-2">
               {startups.map((startup) => {
                 const isSelected = startup.teamId === selectedStartup?.teamId;
                 return (
@@ -202,22 +187,24 @@ export function JudgeRoundTwoWorkspace({
                     key={startup.teamId}
                     type="button"
                     onClick={() => selectStartup(startup)}
-                    className={`w-full rounded-md border p-3 text-left transition-colors ${
+                    className={`w-full rounded-lg border p-3 text-left transition-all ${
                       isSelected
-                        ? "border-primary bg-accent"
-                        : "hover:bg-accent/50"
+                        ? "border-primary bg-primary/10 ring-primary/30 ring-1"
+                        : "border-border bg-surface-2 hover:border-border-strong hover:bg-surface-3"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{startup.name}</span>
-                      <Badge
-                        variant={startup.myScore ? "default" : "outline"}
-                        className="text-xs"
-                      >
-                        {startup.myScore
-                          ? `${startup.myScore.totalScore.toFixed(1)} / 30`
-                          : "Unscored"}
-                      </Badge>
+                      <span className="text-foreground text-sm font-semibold">
+                        {startup.name}
+                      </span>
+                      <VentrixStatus
+                        label={
+                          startup.myScore
+                            ? `${startup.myScore.totalScore.toFixed(1)} / 30`
+                            : "Unscored"
+                        }
+                        tone={startup.myScore ? "positive" : "neutral"}
+                      />
                     </div>
                     <p className="text-muted-foreground mt-1 text-xs">
                       {startup.teamName} &middot; {startup.domain}
@@ -225,56 +212,49 @@ export function JudgeRoundTwoWorkspace({
                   </button>
                 );
               })}
-            </CardContent>
-          </Card>
+            </div>
+          </VentrixPanel>
 
           {selectedStartup ? (
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-xl">
-                      {selectedStartup.name}
-                    </CardTitle>
-                    <CardDescription>
-                      {selectedStartup.teamName} ({selectedStartup.domain})
-                      {selectedStartup.tagline
-                        ? ` — ${selectedStartup.tagline}`
-                        : ""}
-                    </CardDescription>
-                  </div>
-                  <Badge variant="outline">
-                    Post-Money: {selectedStartup.postMoneyVal.toFixed(2)} EC
-                  </Badge>
-                </div>
-              </CardHeader>
-              <Separator />
-              <CardContent className="space-y-6 pt-6">
-                <div className="space-y-2 text-sm">
-                  <p className="text-muted-foreground">
+            <VentrixPanel
+              title={selectedStartup.name}
+              subtitle={`${selectedStartup.teamName} (${selectedStartup.domain})${selectedStartup.tagline ? ` — ${selectedStartup.tagline}` : ""}`}
+              accentTop
+              action={
+                <VentrixStatus
+                  label={`Post-Money: ${selectedStartup.postMoneyVal.toFixed(2)} EC`}
+                  tone="accent"
+                />
+              }
+              className="lg:col-span-2"
+            >
+              <div className="space-y-6">
+                <div className="space-y-3 text-sm">
+                  <p className="text-muted-foreground leading-relaxed">
                     {selectedStartup.description}
                   </p>
-                  <div className="grid gap-2 pt-2 sm:grid-cols-2">
-                    <div className="rounded-md border p-2.5 text-xs">
-                      <span className="text-muted-foreground block">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="border-border bg-surface-2 rounded-lg border p-3 text-xs">
+                      <span className="text-muted-foreground block font-mono text-[10px] uppercase">
                         Valuation Terms
                       </span>
-                      <span className="font-medium">
+                      <span className="tabular-financial text-foreground mt-1 block font-mono font-medium">
                         Pre: {selectedStartup.preMoneyVal.toFixed(2)} EC | Max
                         Pool: {selectedStartup.maxEquityPct}% | Target:{" "}
                         {selectedStartup.targetInvestment.toFixed(2)} EC | Min
                         Ticket: {selectedStartup.minInvestmentEc.toFixed(2)} EC
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 rounded-md border p-2.5 text-xs">
+                    <div className="border-border bg-surface-2 flex flex-wrap items-center gap-4 rounded-lg border p-3 text-xs">
                       {selectedStartup.demoUrl ? (
                         <a
                           href={selectedStartup.demoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary font-medium underline"
+                          className="text-primary inline-flex items-center gap-1 font-medium hover:underline"
                         >
                           Open MVP / Demo
+                          <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : null}
                       {selectedStartup.deckUrl ? (
@@ -282,23 +262,25 @@ export function JudgeRoundTwoWorkspace({
                           href={selectedStartup.deckUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary font-medium underline"
+                          className="text-primary inline-flex items-center gap-1 font-medium hover:underline"
                         >
                           Open Pitch Deck
+                          <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : null}
                     </div>
                   </div>
                 </div>
 
-                <Separator />
-
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form
+                  onSubmit={handleSubmit}
+                  className="border-border space-y-4 border-t pt-5"
+                >
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label
                         htmlFor="rubric-prototype"
-                        className="text-sm font-medium"
+                        className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
                       >
                         Prototype (0–10)
                       </label>
@@ -312,13 +294,14 @@ export function JudgeRoundTwoWorkspace({
                         onChange={(e) => setPrototype(e.target.value)}
                         disabled={!initialWorkspace.isScoringActive || saving}
                         required
+                        className="tabular-financial bg-surface-2 border-border font-mono"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <label
                         htmlFor="rubric-execution"
-                        className="text-sm font-medium"
+                        className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
                       >
                         Execution (0–5)
                       </label>
@@ -332,13 +315,14 @@ export function JudgeRoundTwoWorkspace({
                         onChange={(e) => setExecution(e.target.value)}
                         disabled={!initialWorkspace.isScoringActive || saving}
                         required
+                        className="tabular-financial bg-surface-2 border-border font-mono"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <label
                         htmlFor="rubric-business"
-                        className="text-sm font-medium"
+                        className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
                       >
                         Business (0–5)
                       </label>
@@ -352,13 +336,14 @@ export function JudgeRoundTwoWorkspace({
                         onChange={(e) => setBusiness(e.target.value)}
                         disabled={!initialWorkspace.isScoringActive || saving}
                         required
+                        className="tabular-financial bg-surface-2 border-border font-mono"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <label
                         htmlFor="rubric-finance"
-                        className="text-sm font-medium"
+                        className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
                       >
                         Finance (0–5)
                       </label>
@@ -372,13 +357,14 @@ export function JudgeRoundTwoWorkspace({
                         onChange={(e) => setFinance(e.target.value)}
                         disabled={!initialWorkspace.isScoringActive || saving}
                         required
+                        className="tabular-financial bg-surface-2 border-border font-mono"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <label
                         htmlFor="rubric-pitch"
-                        className="text-sm font-medium"
+                        className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
                       >
                         Pitch (0–5)
                       </label>
@@ -392,43 +378,37 @@ export function JudgeRoundTwoWorkspace({
                         onChange={(e) => setPitch(e.target.value)}
                         disabled={!initialWorkspace.isScoringActive || saving}
                         required
+                        className="tabular-financial bg-surface-2 border-border font-mono"
                       />
                     </div>
 
-                    <div className="flex flex-col justify-end rounded-md border p-3">
-                      <span className="text-muted-foreground text-xs">
-                        Total Preview (Max 30)
-                      </span>
-                      <span className="text-lg font-bold">
-                        {previewTotal !== null
+                    <VentrixMetric
+                      label="Total Preview (Max 30)"
+                      value={
+                        previewTotal !== null
                           ? `${previewTotal.toFixed(2)} / 30.00`
-                          : "Invalid"}
-                      </span>
-                    </div>
+                          : "Invalid"
+                      }
+                      tone={previewTotal !== null ? "accent" : "negative"}
+                    />
                   </div>
 
                   {error ? (
-                    <p
-                      role="alert"
-                      className="text-destructive text-sm font-medium"
-                    >
-                      {error}
-                    </p>
+                    <VentrixErrorState
+                      title="Scorecard Error"
+                      message={error}
+                    />
                   ) : null}
-
                   {successMsg ? (
-                    <p
-                      role="status"
-                      className="text-sm font-medium text-emerald-600 dark:text-emerald-400"
-                    >
-                      {successMsg}
-                    </p>
+                    <VentrixSuccessState message={successMsg} />
                   ) : null}
 
                   <Button
                     type="submit"
                     disabled={!initialWorkspace.isScoringActive || saving}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
                   >
+                    <Save className="mr-2 h-4 w-4" />
                     {saving
                       ? "Saving Scorecard..."
                       : selectedStartup.myScore
@@ -436,8 +416,8 @@ export function JudgeRoundTwoWorkspace({
                         : "Save Scorecard"}
                   </Button>
                 </form>
-              </CardContent>
-            </Card>
+              </div>
+            </VentrixPanel>
           ) : null}
         </div>
       )}

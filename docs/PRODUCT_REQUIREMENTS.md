@@ -114,3 +114,13 @@
   - `MOST_INNOVATIVE`: `r2_proto_avg + r2_exec_avg + performance_score DESC, r2_proto_avg DESC, r2_exec_avg DESC, performance_score DESC, team_id ASC`
   - `BEST_PITCH`: `round3_pitch_score DESC, grand_total DESC, round2_score DESC, team_id ASC`
 - **Zero Finalists (`DEC-039`)**: `F = 0` fails with `NO_QUALIFIED_FINALISTS`.
+
+
+## Dynamic Round 1 Team-Specific Scenarios (EWE-018 / R1_DYNAMIC_V1)
+
+- **Fairness Envelopes**: All 8 turns vary bounded numeric parameters around baseline values while preserving option IDs, `DEC-018` Turn 8 auction rules (`top_k=15`, `max_bid_ec=500`, `loser_fee_pct=0.10`, `winner_user_multiplier=1.5`), `-150 EC / -15` indecision penalty, and `VR1` scoring.
+- **Role Fog of War**: `get_my_turn_view()` returns only the caller's role slice (`ceo_payload`, `cto_payload`, `cfo_payload`, `cmo_payload`) from `public.r1_team_scenarios`; `resolve_r1_turn()` resolves against the persisted `resolution_rules`.
+
+
+## Round 1 Advanced Case Simulation (EWE-021)
+- `R1_CASE_V2` (`20261213100000_r1_advanced_case_simulation.sql`) upgrades all 8 Round 1 turns with 6 deterministic startup archetypes, structured multi-section business cases, role-specific fact arrays, and 8 compounding strategic modifiers (`r1_modifiers`). See [docs/R1_CASE_SIMULATION_MODEL.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/R1_CASE_SIMULATION_MODEL.md).

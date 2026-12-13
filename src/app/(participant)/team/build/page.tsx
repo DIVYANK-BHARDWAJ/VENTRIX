@@ -20,7 +20,7 @@ export default async function TeamBuildPage() {
     ctx = await requireSystemRole("PARTICIPANT");
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
-      redirect("/login");
+      redirect("/join");
     }
     if (error instanceof ForbiddenError) {
       return <ForbiddenView requiredRole="PARTICIPANT" />;
@@ -41,7 +41,7 @@ export default async function TeamBuildPage() {
   ]);
 
   return (
-    <ParticipantShell data={shellData}>
+    <ParticipantShell data={shellData} activeHref="/team/build">
       <BuildWorkspace initialState={r2State} initialResults={r2Results} />
     </ParticipantShell>
   );

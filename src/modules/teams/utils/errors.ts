@@ -5,11 +5,27 @@ import type {
 } from "@/modules/teams/types";
 
 const ONBOARDING_ERROR_MESSAGES: Record<OnboardingErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in to continue.",
-  NOT_PARTICIPANT: "Only participant accounts can join a competing team.",
+  UNAUTHENTICATED: "Please enter your team code and name to continue.",
+  NOT_PARTICIPANT: "Staff accounts cannot join a competing team.",
   ALREADY_ONBOARDED:
-    "Your account has already joined a team and claimed a role.",
-  TEAM_NOT_FOUND: "No team matched that team code.",
+    "Your session has already joined a team and claimed a role.",
+  TEAM_NOT_FOUND: "No active team matched that team code.",
+  TEAM_NOT_ELIGIBLE: "This team is no longer eligible for onboarding.",
+  TEAM_CREATION_CLOSED:
+    "Team creation is closed because Round 1 has already started.",
+  INVALID_TEAM_NAME: "Team name must be between 2 and 80 valid characters.",
+  TEAM_NAME_ALREADY_EXISTS:
+    "A team with that name already exists. Choose a distinct team name or join the existing team with its code.",
+  INVALID_TEAM_DOMAIN:
+    "Select a valid startup domain (SaaS, FinTech, HealthTech, Marketplace, Consumer App, EdTech, ClimateTech, or Developer Tools).",
+  DOMAIN_LOCKED:
+    "Your startup domain is locked because Round 1 has already started.",
+  CEO_ONLY_DOMAIN_CHANGE:
+    "Only your team's CEO can change the startup domain before Round 1 begins.",
+  TEAM_DOMAIN_REQUIRED:
+    "Every active team must have a selected startup domain before Round 1 begins.",
+  DISPLAY_NAME_REQUIRED:
+    "Please enter your display name (at least 2 characters).",
   INVALID_TEAM_ROLE: "Select a valid executive role: CEO, CTO, CFO, or CMO.",
   ROLE_ALREADY_CLAIMED:
     "That executive role was just claimed by another teammate. Choose an available role.",

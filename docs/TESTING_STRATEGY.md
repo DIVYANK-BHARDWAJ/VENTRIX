@@ -84,3 +84,25 @@
 
 - `src/test/realtime-resilience.test.tsx` verifies in-flight coalescing (`1` active + `1` trailing), exponential backoff + bounded jitter, out-of-order snapshot timestamp rejection, `+5m`/`-5m` clock-drift compensation, `focus`/`visibility`/`online` triggers, and leak-free subscription cleanup across mount/unmount cycles.
 - `verify_ewe015_resilience.mjs` verifies 10-client 210-event convergence (including duplicate, out-of-order, and malicious payloads) and p50/p95 snapshot timings at 80 teams / 8 judges / 20 finalists.
+
+
+## Combined Security, Load & Concurrency Verification (EWE-016)
+
+- `supabase/tests/security_hardening_verification.sql` verifies catalog RLS (`19/19`), `SECURITY DEFINER` `search_path` (`46/46`), `anon` RPC revocation, direct table write revocation, cross-team isolation, and system/team role escalation blocks.
+- `verify_ewe016_load_integration.mjs` verifies full 80-team / 320-participant / 8-judge / 3-admin / 20-finalist synthetic event (`LOBBY -> RESULTS_PUBLISHED`), R1 480-op burst (`p50=185.03ms`, `p95=298.92ms`), R2 160-scorecard load (`0` errors), hot wallet (`30 x 100 EC -> 10 reserved, 20 rejected`), hot equity (`19 x 2% -> 10 accepted, 0% remaining`), `499` R3 financial ops (`0` negative wallets), and `50`-client / `510`-event realtime convergence (`25500` deliveries, `0` divergent).
+
+
+## Full Production Rehearsal Verification (EWE-017)
+
+- `verify_ewe017_rehearsal.mjs` executes a full 80-team / 320-participant / 8-judge / 3-admin / 20-finalist rehearsal (`LOBBY -> RESULTS_PUBLISHED`) with `admin_provision_teams(80)` (`54.8ms`), `get_pre_event_readiness()` (`11.3ms`), 8 R1 turns, 160 R2 scorecards, 20 R3 pitch slots + trading, 480 R3 scorecards, failure injection, financial invariant checks, and privacy checks.
+
+
+## Dynamic Round 1 Scenario Verification (EWE-018)
+
+- `supabase/tests/r1_dynamic_scenarios_verification.sql` verifies `NOT_ADMIN` guards, revoked direct `SELECT`, idempotency, bit-for-bit determinism, `R1_DYNAMIC_V2` version isolation, `NOT_READY` on late-added team, fairness bounds, post-`R1_ACTIVE` lock, Fog of War role slices, and persisted-rule turn resolution.
+- `verify_ewe018_scale_perf.mjs` verifies `8`, `20`, `50`, `80` (concurrent), and `250` (`2000` instances in `350.2ms`) scales and 80-team unique payload variation (`80/80` on Turns 1–7, `68` on Turn 8).
+
+
+## Round 1 Case Simulation & Balance Testing (EWE-021)
+- 1,500-run deterministic strategy simulation (`simulate_ewe021_balance.mjs`) validates survival/bankruptcy curves across Strong, Balanced, Growth-at-all-costs, Cash-hoarder, Random, and Consistently Poor strategies.
+- Live database verification (`verify_ewe021_advanced_r1.mjs`) validates `R1_CASE_V2` generation, archetype distribution, role intel isolation, modifier persistence/surcharges, and `get_my_turn_view()` latency (`p50=8.0ms`, `p95=19.9ms`).

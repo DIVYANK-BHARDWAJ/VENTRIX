@@ -110,3 +110,35 @@ Every PostgreSQL `SECURITY DEFINER` RPC (`get_my_turn_view`, `submit_r1_decision
 ## Realtime Broadcast Security (EWE-015)
 
 - Broadcast payloads never authorize phase transitions, wallet mutations, offer settlements, judge scores, or result publication; malicious fields in Broadcast payloads are ignored because clients always re-fetch authoritative state from `SECURITY DEFINER` PostgreSQL RPCs.
+
+
+## Production Security Hardening Audit (EWE-016)
+
+- **RLS Coverage**: Verified `19/19` `public` tables have `rowsecurity = true`.
+- **SECURITY DEFINER Coverage**: Verified `46/46` `SECURITY DEFINER` functions enforce `SET search_path = ''`, and `anon` `EXECUTE` is revoked on all business RPCs and RLS helpers (`current_system_role()`, `current_team_id()`).
+- **Dependency & Secret Audit**: `npm audit` reported `0` vulnerabilities (`0` critical/high/medium/low); `.env.local` is ignored by `.gitignore`; `SUPABASE_SERVICE_ROLE_KEY` is isolated to server-only modules.
+
+
+## Production Deployment Security (EWE-017)
+
+- `admin_provision_teams()` and `get_pre_event_readiness()` revoke `PUBLIC`/`anon` `EXECUTE` and enforce `ADMIN` role via `auth.uid()`.
+- `/api/health` uses `Cache-Control: no-store` and returns only `status`, `app`, `version`, `commitSha`, `dbReachable`, and `serverTimestamp`.
+- Dynamic authenticated routes (`/admin`, `/judge/*`, `/team/*`, `/leaderboard`) use `server-rendered on demand` (`ƒ (Dynamic)`), preventing static pre-publication caching.
+
+
+## Dynamic Round 1 Scenario Security (EWE-018)
+
+- Direct `SELECT`, `INSERT`, `UPDATE`, `DELETE` on `public.r1_team_scenarios` are revoked from `anon` and `authenticated`; RLS is enabled.
+- `_generate_r1_team_scenario_payload()` is internal-only (`REVOKE ALL FROM PUBLIC, anon, authenticated`).
+- `get_my_turn_view()` derives `team_id` and `team_role` strictly from `auth.uid()` + `public.profiles`; clients cannot choose seeds, versions, or reroll after `R1_ACTIVE`.
+
+
+## Staff Provisioning & IAM Security (EWE-020)
+
+- `SUPABASE_SERVICE_ROLE_KEY` and `VENTRIX_BOOTSTRAP_ADMIN_SECRET` are strictly server-only (`src/lib/env.server.ts`, `src/lib/supabase/admin.ts`).
+- `bootstrap_claim_first_admin()`, `set_staff_system_role()`, `set_staff_active_status()`, and `record_staff_audit_event()` enforce `SET search_path = ''`, advisory transaction locks, `LAST_ADMIN_PROTECTION`, and `SELF_ROLE_CHANGE_FORBIDDEN` / `SELF_DEACTIVATION_FORBIDDEN`.
+- `requireUser()` rejects deactivated profiles (`is_active = FALSE`) in addition to Auth-layer bans.
+- `public.staff_audit_logs` is immutable and readable only by active `ADMIN` users.
+
+- **Participant Anonymous Auth**: Participants authenticate via Supabase Anonymous Auth (`/join`) with Team Code + Display Name + Role (`CEO`/`CTO`/`CFO`/`CMO`), never collecting email or password. `join_team_and_claim_role()` enforces `NOT_PARTICIPANT` for staff and `UNIQUE(team_id, team_role)` under `FOR UPDATE` row locks.
+- **Self-Service Team Creation Security (`EWE-020R3`)**: `create_team_and_claim_ceo()` locks the caller's `profiles` row `FOR UPDATE`, enforces `system_role = 'PARTICIPANT'`, `team_id IS NULL`, `phase = 'LOBBY'`, unique normalized team names, and server-side `pgcrypto` `EQT-XXXXXX` code generation with collision retry.

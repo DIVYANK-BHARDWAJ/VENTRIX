@@ -35,8 +35,33 @@ export interface PlaybookOption {
   readonly summary: string;
 }
 
+export interface SharedCasePayload {
+  readonly startup_archetype: string;
+  readonly domain?: string;
+  readonly domain_code?: string;
+  readonly case_summary: string;
+  readonly market_context: string;
+  readonly company_context: string;
+  readonly external_pressure: string;
+  readonly timeline: string;
+  readonly key_metrics: readonly string[];
+  readonly market_signals?: readonly string[];
+  readonly uncertainties?: readonly string[];
+  readonly case_sections?: {
+    readonly company_situation: string;
+    readonly market_update: string;
+    readonly operating_signals: string;
+    readonly competitive_pressure: string;
+    readonly board_pressure: string;
+    readonly decision_required: string;
+  };
+}
+
 export interface CeoTurnIntel {
   readonly brief: string;
+  readonly shared_case?: SharedCasePayload;
+  readonly role_intel?: string;
+  readonly role_facts?: readonly string[];
   readonly options?: readonly PlaybookOption[];
   readonly budget?: number;
   readonly categories?: readonly string[];
@@ -46,6 +71,8 @@ export interface CeoTurnIntel {
 
 export interface SpecialistTurnIntel {
   readonly clue: string;
+  readonly shared_case?: SharedCasePayload;
+  readonly role_facts?: readonly string[];
 }
 
 export interface RoundOneTurnView {
@@ -80,6 +107,12 @@ export interface RoundOneDebrief {
   readonly decisionPayload: Record<string, unknown>;
   readonly outcomeDeltas: RoundOneDeltas;
   readonly debriefSummary: string;
+  readonly whatYouChose?: string;
+  readonly whatHappened?: string;
+  readonly whyItMattered?: string;
+  readonly strategicConsequence?: string;
+  readonly appliedModifiers?: readonly string[];
+  readonly newModifier?: string | null;
   readonly resolvedAt: string;
   readonly vitals: {
     readonly runway: number;

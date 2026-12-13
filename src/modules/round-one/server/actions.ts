@@ -208,3 +208,52 @@ export async function adminFinalizeRoundOneAction(): Promise<
   revalidatePath("/team/gauntlet");
   return { ok: true, data: data as unknown as RoundOneFinalizationResult };
 }
+
+export async function adminInitializeR1DynamicScenariosAction(): Promise<
+  R1ActionResult<{
+    readonly alreadyInitialized: boolean;
+    readonly generationVersion: string;
+    readonly teamsTotal: number;
+    readonly scenariosTotal: number;
+    readonly newlyGenerated: number;
+  }>
+> {
+  try {
+    await requireSystemRole("ADMIN");
+  } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      return {
+        ok: false,
+        code: "UNAUTHENTICATED",
+        message: "Sign in required.",
+      };
+    }
+    if (err instanceof ForbiddenError) {
+      return { ok: false, code: "NOT_ADMIN", message: "Admins only." };
+    }
+    throw err;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc(
+    "initialize_round_one_team_scenarios"
+  );
+
+  if (error) {
+    const mapped = mapRoundOneRpcError(error.message);
+    return { ok: false, code: mapped.code, message: mapped.message };
+  }
+
+  revalidatePath("/admin");
+  const obj = (data ?? {}) as Record<string, unknown>;
+  return {
+    ok: true,
+    data: {
+      alreadyInitialized: Boolean(obj.already_initialized),
+      generationVersion: String(obj.generation_version ?? "R1_DYNAMIC_V1"),
+      teamsTotal: Number(obj.teams_total ?? 0),
+      scenariosTotal: Number(obj.scenarios_total ?? 0),
+      newlyGenerated: Number(obj.newly_generated ?? 0),
+    },
+  };
+}

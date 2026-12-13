@@ -41,3 +41,21 @@ Maintain strict module boundaries inside the modular monolith:
 - All live client surfaces must reconcile via `useResilientReconcile()` against authoritative PostgreSQL RPCs or server refresh; never treat Broadcast payloads as authoritative state.
 - Mutations must never be blindly retried without server idempotency keys, `UNIQUE` constraints, or `SELECT ... FOR UPDATE` state guards.
 - Subscriptions and `window`/`document` listeners must clean up deterministically on unmount.
+
+
+## Security Headers & Dependency Hygiene (EWE-016)
+
+- Maintain HTTP security headers in `next.config.ts` (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Content-Security-Policy` frame-ancestors).
+- Every new `SECURITY DEFINER` function must explicitly `REVOKE ALL FROM PUBLIC, anon` and `SET search_path = ''`.
+
+
+## Dynamic Scenario Versioning Standards (EWE-018)
+
+- Any future changes to the Round 1 parameter generator must increment `generation_version` (e.g., `R1_DYNAMIC_V2`) and never mutate previously persisted `r1_team_scenarios` rows.
+
+
+## UI & Design System Standards (EWE-019)
+
+- All financial numbers, EC balances, equity percentages, countdown timers, and leaderboard scores must use `.tabular-financial` with `JetBrains Mono` (`font-mono`).
+- Use shared `src/components/ventrix/` primitives (`VentrixShell`, `VentrixPanel`, `VentrixStatus`, `VentrixMetric`, `VentrixFinancialMetric`, `VentrixTimer`, `VentrixErrorState`, `VentrixSuccessState`) across routes rather than duplicating ad-hoc card/badge styling.
+- Only 100% free/open-source UI libraries, icons, and fonts may be added to the repository.

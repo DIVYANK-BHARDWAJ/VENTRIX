@@ -61,3 +61,21 @@ Every requirement ID below maps directly to [docs/PRODUCT_REQUIREMENTS.md](file:
 - **EWE-014R1 Final Scoring Rules**: `OQ-029`, `OQ-030`, and `OQ-031` resolved by `DEC-037`, `DEC-038`, and `DEC-039` (`20261213030000_final_scoring_tie_breaks.sql`), verified in `supabase/tests/final_scoring_verification.sql`.
 
 - **EWE-015 Realtime Recovery & Resilience**: `src/modules/realtime/client/use-resilient-reconcile.ts`, enhanced `arena-channel.ts`, wired across Admin Control Tower, Live Arena, Gauntlet, and Leaderboard; verified in `src/test/realtime-resilience.test.tsx`.
+
+- **EWE-016 Security, Integration, Load & Concurrency Hardening**: `20261213040000_security_hardening_ewe016.sql`, `next.config.ts` security headers, verified in `supabase/tests/security_hardening_verification.sql` and 80-team/320-participant stress run.
+
+- **EWE-017 Production Deployment & Rehearsal**: `src/app/api/health/route.ts`, `20261213050000_production_readiness_and_provisioning.sql`, `docs/PRODUCTION_RUNBOOK.md`, `docs/EVENT_DAY_CHECKLIST.md`, verified via 80-team rehearsal.
+
+- **EWE-018 Dynamic Round 1 Scenarios**: `20261213060000_r1_dynamic_team_scenarios.sql`, `r1_team_scenarios`, `initialize_round_one_team_scenarios()`, verified in `supabase/tests/r1_dynamic_scenarios_verification.sql`.
+
+
+## EWE-020 — Staff Provisioning & Access Management
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| First-Admin Bootstrap (`/setup/bootstrap-admin`) | `bootstrapFirstAdmin()`, `bootstrap_claim_first_admin()` | `src/test/staff.test.tsx`, `verify_ewe020_staff.mjs` |
+| Staff Console (`/admin/staff`) | `StaffManagementWorkspace`, `createStaffUserAction`, `changeStaffRoleAction`, `toggleStaffStatusAction`, `resetStaffPasswordAction` | `src/test/staff.test.tsx`, `verify_ewe020_staff.mjs` |
+| Last-Admin & Self-Demotion Protection | `set_staff_system_role()`, `set_staff_active_status()` | `verify_ewe020_staff.mjs` |
+| Immutable Staff Audit Trail | `public.staff_audit_logs`, `record_staff_audit_event()` | `verify_ewe020_staff.mjs` |
+| Self-Service Team Creation (`/join`) | `create_team_and_claim_ceo()`, `createTeamAction()`, `OnboardingForm` (`CREATE` / `JOIN`) | `src/test/self-service-team.test.tsx`, `verify_ewe020r3_self_service.mjs` |
+| Round 1 Advanced Case Simulation (`R1_CASE_V2`) | `_generate_r1_team_scenario_payload()`, `resolve_r1_turn()` modifiers, `GauntletWorkspace` structured case UX | `src/test/r1-advanced-case.test.tsx`, `verify_ewe021_advanced_r1.mjs`, `simulate_ewe021_balance.mjs` |

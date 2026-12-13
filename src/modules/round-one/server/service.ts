@@ -61,6 +61,11 @@ export async function getR1TurnDebrief(
     return null;
   }
 
+  const payload = data as Record<string, unknown>;
+  if (payload.resolved === false || !payload.outcomeDeltas) {
+    return null;
+  }
+
   return data as unknown as RoundOneDebrief;
 }
 

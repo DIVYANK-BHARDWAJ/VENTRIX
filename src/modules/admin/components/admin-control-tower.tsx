@@ -1,31 +1,39 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  AlertTriangle,
+  ArrowRight,
+  RefreshCw,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import {
+  VentrixErrorState,
+  VentrixLiveBadge,
+  VentrixMetric,
+  VentrixPanel,
+  VentrixProgress,
+  VentrixStatus,
+  VentrixSuccessState,
+} from "@/components/ventrix";
 import { getAdminControlTowerSnapshotAction } from "@/modules/admin/server/actions";
 import type {
   AdminActionKey,
   AdminControlTowerSnapshot,
 } from "@/modules/admin/types";
+import { advanceNextPhaseAction } from "@/modules/event-state/server/actions";
+import { getPhaseLabel } from "@/modules/event-state/utils/transitions";
+import { adminFinalizeRoundTwoAction } from "@/modules/judging/server/actions";
 import {
   adminFinalizeCompetitionAction,
   adminSetAssessmentBandAction,
 } from "@/modules/leaderboard/server/actions";
 import type { JudgeRoundThreeFinalist } from "@/modules/leaderboard/types";
-import { advanceNextPhaseAction } from "@/modules/event-state/server/actions";
-import { getPhaseLabel } from "@/modules/event-state/utils/transitions";
-import { adminFinalizeRoundTwoAction } from "@/modules/judging/server/actions";
 import { broadcastArenaHint } from "@/modules/realtime/client/arena-channel";
 import {
   isFreshServerTimestamp,
@@ -33,6 +41,7 @@ import {
 } from "@/modules/realtime/client/use-resilient-reconcile";
 import {
   adminFinalizeRoundOneAction,
+  adminInitializeR1DynamicScenariosAction,
   adminResolveR1TurnAction,
   adminSetR1TurnAction,
 } from "@/modules/round-one/server/actions";
@@ -166,163 +175,221 @@ export function AdminControlTower({
       : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      {/* Top: Global Event State + Server Time + Warnings */}
-      <Card>
-        <CardHeader className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">VENTRIX Admin Control Tower</Badge>
-              <Badge
-                variant={phaseStatus.walletsFrozen ? "destructive" : "outline"}
-              >
-                Wallets: {phaseStatus.walletsFrozen ? "FROZEN" : "ACTIVE"}
-              </Badge>
-              <Badge variant="outline">Sync: {connectionStatus}</Badge>
-            </div>
+    <div id="overview" className="space-y-6">
+      {/* Control Tower Quick Navigation Bar */}
+      <nav
+        aria-label="Admin Control Tower Sections"
+        className="border-border bg-surface-1 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs"
+      >
+        <a
+          href="#overview"
+          className="bg-surface-3 text-primary rounded px-2.5 py-1 font-medium"
+        >
+          Overview
+        </a>
+        <Link
+          href="/admin/teams"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Teams &amp; Participants
+        </Link>
+        <Link
+          href="/admin/staff"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Staff &amp; Access
+        </Link>
+        <a
+          href="#r1-operations"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Round 1 Operations
+        </a>
+        <a
+          href="#r2-judging"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Round 2 / Judging
+        </a>
+        <a
+          href="#r3-arena"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Equity Arena Controls
+        </a>
+        <a
+          href="#results-scoring"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Results &amp; Bands
+        </a>
+        <Link
+          href="/leaderboard"
+          className="text-muted-foreground hover:bg-surface-2 hover:text-foreground rounded px-2.5 py-1 font-medium"
+        >
+          Results / Leaderboard
+        </Link>
+      </nav>
+
+      {/* Top Broadcast Command Header */}
+      <VentrixPanel
+        title={`${getPhaseLabel(phaseStatus.phase)} (${phaseStatus.phase})`}
+        subtitle={`Server Time: ${phaseStatus.serverNow} | Teams: ${teamCounts.totalTeams} (R1: ${teamCounts.activeR1}, R2: ${teamCounts.qualifiedR2}, R3: ${teamCounts.qualifiedR3}, Elim R1: ${teamCounts.eliminatedR1}, Elim R2: ${teamCounts.eliminatedR2})`}
+        accentTop
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <VentrixLiveBadge label="VENTRIX Admin Control Tower" active />
+            <VentrixStatus
+              label={`Wallets: ${phaseStatus.walletsFrozen ? "FROZEN" : "ACTIVE"}`}
+              tone={phaseStatus.walletsFrozen ? "negative" : "positive"}
+            />
+            <VentrixStatus label={`Sync: ${connectionStatus}`} tone="neutral" />
             <Button
               variant="outline"
               size="sm"
               disabled={loading}
               onClick={() => void triggerReconcile("manual")}
+              className="border-border bg-surface-2 hover:bg-surface-3 h-7 text-xs"
             >
+              <RefreshCw className="mr-1.5 h-3 w-3" />
               Refresh Snapshot
             </Button>
           </div>
-          <CardTitle className="text-2xl font-bold">
-            {getPhaseLabel(phaseStatus.phase)} ({phaseStatus.phase})
-          </CardTitle>
-          <CardDescription>
-            Server Time: {phaseStatus.serverNow} | Teams:{" "}
-            {teamCounts.totalTeams} (R1: {teamCounts.activeR1}, R2:{" "}
-            {teamCounts.qualifiedR2}, R3: {teamCounts.qualifiedR3}, Elim R1:{" "}
-            {teamCounts.eliminatedR1}, Elim R2: {teamCounts.eliminatedR2})
-          </CardDescription>
-        </CardHeader>
+        }
+      >
+        {error || notice || confirmAction || snapshot.warnings.length > 0 ? (
+          <div className="space-y-3">
+            {error ? (
+              <VentrixErrorState title="Operation Rejected" message={error} />
+            ) : null}
+            {notice ? <VentrixSuccessState message={notice} /> : null}
 
-        {(error || notice || confirmAction || snapshot.warnings.length > 0) && (
-          <>
-            <Separator />
-            <CardContent className="space-y-3 pt-4">
-              {error && (
-                <div
-                  role="alert"
-                  className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-3 py-2 text-sm"
-                >
-                  {error}
+            {confirmAction ? (
+              <div className="border-warning/50 bg-warning/10 rounded-lg border p-4 text-sm">
+                <div className="text-warning flex items-center gap-2 font-semibold">
+                  <AlertTriangle className="h-4 w-4" />
+                  Confirm Irreversible Operator Action
                 </div>
-              )}
-              {notice && (
-                <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
-                  {notice}
+                <p className="text-foreground mt-1.5 text-xs">
+                  {CONFIRM_MESSAGES[confirmAction]}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={loading}
+                    onClick={() => {
+                      if (confirmAction === "LOCK_ROUND_1") {
+                        void runAdminAction(
+                          () => advanceNextPhaseAction(),
+                          "Transitioned to R1_ELIMINATION_LOCKED."
+                        );
+                      } else if (confirmAction === "FINALIZE_ROUND_1") {
+                        void runAdminAction(
+                          () => adminFinalizeRoundOneAction(),
+                          "Round 1 finalized."
+                        );
+                      } else if (confirmAction === "FINALIZE_ROUND_2") {
+                        void runAdminAction(
+                          () => adminFinalizeRoundTwoAction(),
+                          "Round 2 finalized."
+                        );
+                      } else if (confirmAction === "FREEZE_MARKET") {
+                        void runAdminAction(
+                          () => adminFreezeMarketAction(),
+                          "Market frozen and reconciled.",
+                          "market_changed"
+                        );
+                      } else if (confirmAction === "FINALIZE_COMPETITION") {
+                        void runAdminAction(
+                          () => adminFinalizeCompetitionAction(),
+                          "Competition results finalized."
+                        );
+                      } else if (confirmAction === "PUBLISH_RESULTS") {
+                        void runAdminAction(
+                          () => advanceNextPhaseAction(),
+                          "Published final competition results (RESULTS_PUBLISHED)."
+                        );
+                      }
+                    }}
+                  >
+                    Confirm Action
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={loading}
+                    onClick={() => setConfirmAction(null)}
+                    className="border-border bg-surface-1"
+                  >
+                    Cancel
+                  </Button>
                 </div>
-              )}
-              {confirmAction && (
-                <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-                  <p className="font-medium">
-                    {CONFIRM_MESSAGES[confirmAction]}
-                  </p>
-                  <div className="mt-2 flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={loading}
-                      onClick={() => {
-                        if (confirmAction === "LOCK_ROUND_1") {
-                          void runAdminAction(
-                            () => advanceNextPhaseAction(),
-                            "Transitioned to R1_ELIMINATION_LOCKED."
-                          );
-                        } else if (confirmAction === "FINALIZE_ROUND_1") {
-                          void runAdminAction(
-                            () => adminFinalizeRoundOneAction(),
-                            "Round 1 finalized."
-                          );
-                        } else if (confirmAction === "FINALIZE_ROUND_2") {
-                          void runAdminAction(
-                            () => adminFinalizeRoundTwoAction(),
-                            "Round 2 finalized."
-                          );
-                        } else if (confirmAction === "FREEZE_MARKET") {
-                          void runAdminAction(
-                            () => adminFreezeMarketAction(),
-                            "Market frozen and reconciled.",
-                            "market_changed"
-                          );
-                        } else if (confirmAction === "FINALIZE_COMPETITION") {
-                          void runAdminAction(
-                            () => adminFinalizeCompetitionAction(),
-                            "Competition results finalized."
-                          );
-                        } else if (confirmAction === "PUBLISH_RESULTS") {
-                          void runAdminAction(
-                            () => advanceNextPhaseAction(),
-                            "Published final competition results (RESULTS_PUBLISHED)."
-                          );
-                        }
-                      }}
+              </div>
+            ) : null}
+
+            {snapshot.warnings.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-warning flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider uppercase">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  Operational Warnings ({snapshot.warnings.length})
+                </p>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {snapshot.warnings.map((w) => (
+                    <div
+                      key={w.code}
+                      className="border-border bg-surface-2 rounded-lg border p-3 text-xs"
                     >
-                      Confirm Action
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={loading}
-                      onClick={() => setConfirmAction(null)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {snapshot.warnings.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold tracking-wide uppercase">
-                    Operational Warnings ({snapshot.warnings.length})
-                  </p>
-                  <div className="grid gap-2 md:grid-cols-2">
-                    {snapshot.warnings.map((w) => (
-                      <div
-                        key={w.code}
-                        className="rounded-md border p-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold">{w.title}</span>
-                          <Badge
-                            variant={
-                              w.severity === "critical"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {w.code}
-                          </Badge>
-                        </div>
-                        <p className="text-muted-foreground mt-1">
-                          {w.message}
-                        </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-foreground font-semibold">
+                          {w.title}
+                        </span>
+                        <VentrixStatus
+                          label={w.code}
+                          tone={
+                            w.severity === "critical" ? "negative" : "warning"
+                          }
+                        />
                       </div>
-                    ))}
-                  </div>
+                      <p className="text-muted-foreground mt-1">{w.message}</p>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </CardContent>
-          </>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-4">
+            <VentrixMetric label="Total Teams" value={teamCounts.totalTeams} />
+            <VentrixMetric
+              label="Active R1"
+              value={teamCounts.activeR1}
+              tone="accent"
+            />
+            <VentrixMetric
+              label="Qualified R2"
+              value={teamCounts.qualifiedR2}
+              tone="strategic"
+            />
+            <VentrixMetric
+              label="Qualified R3"
+              value={teamCounts.qualifiedR3}
+              tone="positive"
+            />
+          </div>
         )}
-      </Card>
+      </VentrixPanel>
 
       {/* Global Phase Control & Action Matrix */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Global Phase Control</CardTitle>
-          <CardDescription>
-            Next Phase:{" "}
-            {phaseStatus.nextPhase
-              ? `${getPhaseLabel(phaseStatus.nextPhase)} (${phaseStatus.nextPhase})`
-              : "Terminal Phase"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <VentrixPanel
+        title="Global Phase Control"
+        subtitle={`Next Phase: ${
+          phaseStatus.nextPhase
+            ? `${getPhaseLabel(phaseStatus.nextPhase)} (${phaseStatus.nextPhase})`
+            : "Terminal Phase"
+        }`}
+      >
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {phaseStatus.phase === "LOBBY" && (
               <Button
@@ -333,6 +400,7 @@ export function AdminControlTower({
                     "Started Round 1 (R1_ACTIVE)."
                   )
                 }
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
                 Start Round 1
               </Button>
@@ -341,6 +409,7 @@ export function AdminControlTower({
               <Button
                 disabled={loading || !isAvailable("LOCK_ROUND_1")}
                 onClick={() => setConfirmAction("LOCK_ROUND_1")}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
                 Lock Round 1
               </Button>
@@ -354,6 +423,7 @@ export function AdminControlTower({
                     "Transitioned to R2_BUILD."
                   )
                 }
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
                 Move to R2 Build
               </Button>
@@ -367,6 +437,7 @@ export function AdminControlTower({
                     "Transitioned to R2_JUDGING."
                   )
                 }
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
                 Move to R2 Judging
               </Button>
@@ -380,6 +451,7 @@ export function AdminControlTower({
                     "Transitioned to R3_ARENA_LIVE."
                   )
                 }
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
                 Move to R3 Arena
               </Button>
@@ -392,6 +464,7 @@ export function AdminControlTower({
                 initialResultsFinalized
               }
               onClick={() => setConfirmAction("FINALIZE_COMPETITION")}
+              className="border-border bg-surface-2 hover:bg-surface-3"
             >
               {initialResultsFinalized
                 ? "Results Finalized"
@@ -405,73 +478,100 @@ export function AdminControlTower({
                 !initialResultsFinalized
               }
               onClick={() => setConfirmAction("PUBLISH_RESULTS")}
+              className="border-border bg-surface-2 hover:bg-surface-3"
             >
               {phaseStatus.phase === "RESULTS_PUBLISHED"
                 ? "Results Published"
                 : "Publish Results"}
             </Button>
           </div>
+
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {snapshot.actions.map((item) => (
               <div
                 key={item.action}
-                className="flex items-center justify-between rounded border px-2.5 py-1.5 text-xs"
+                className="border-border bg-surface-2 flex items-center justify-between rounded-md border px-3 py-2 text-xs"
               >
-                <span className="font-medium">{item.label}</span>
-                <Badge
-                  variant={
+                <span className="text-foreground font-medium">
+                  {item.label}
+                </span>
+                <VentrixStatus
+                  label={
                     item.available
-                      ? "default"
+                      ? "READY"
                       : item.alreadyCompleted
-                        ? "secondary"
-                        : "outline"
+                        ? "DONE"
+                        : "BLOCKED"
                   }
-                >
-                  {item.available
-                    ? "READY"
-                    : item.alreadyCompleted
-                      ? "DONE"
-                      : "BLOCKED"}
-                </Badge>
+                  tone={
+                    item.available
+                      ? "positive"
+                      : item.alreadyCompleted
+                        ? "accent"
+                        : "neutral"
+                  }
+                />
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </VentrixPanel>
 
       {/* Primary Grid: Round 1, Round 2, Judging, Round 3 Init */}
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Round 1 Control Panel */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Round 1 — The Genesis</CardTitle>
-              <Badge variant={roundOne.finalized ? "secondary" : "outline"}>
-                {roundOne.finalized ? "Already Finalized" : "Pending"}
-              </Badge>
-            </div>
-            <CardDescription>
-              Turn {roundOne.currentTurn} / 8 | Deadline:{" "}
-              {roundOne.turnEndsAt ?? "None"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>Entrants: {roundOne.entrants}</div>
-              <div>Advance Limit: {roundOne.advanceLimit}</div>
-              <div>Survivors: {roundOne.survivors}</div>
-              <div>Bankrupt: {roundOne.bankrupt}</div>
-              <div>Qualified R2: {roundOne.qualified}</div>
-              <div>Eliminated by Rank: {roundOne.eliminatedByRank}</div>
+      <div id="r1-operations" className="grid gap-6 md:grid-cols-2">
+        <VentrixPanel
+          title="Round 1 — The Genesis"
+          subtitle={`Turn ${roundOne.currentTurn} / 8 | Deadline: ${roundOne.turnEndsAt ?? "None"}`}
+          action={
+            <VentrixStatus
+              label={roundOne.finalized ? "Already Finalized" : "Pending"}
+              tone={roundOne.finalized ? "positive" : "neutral"}
+            />
+          }
+        >
+          <div className="space-y-4 text-sm">
+            <div className="tabular-financial grid grid-cols-2 gap-2 font-mono text-xs">
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Entrants: {roundOne.entrants}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Advance Limit: {roundOne.advanceLimit}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Survivors: {roundOne.survivors}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Bankrupt: {roundOne.bankrupt}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Qualified R2: {roundOne.qualified}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Eliminated by Rank: {roundOne.eliminatedByRank}
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={loading || phaseStatus.phase !== "LOBBY"}
+                onClick={() =>
+                  void runAdminAction(
+                    () => adminInitializeR1DynamicScenariosAction(),
+                    "Initialized dynamic Round 1 scenarios (R1_DYNAMIC_V1)."
+                  )
+                }
+                className="border-border bg-surface-2"
+              >
+                Init Dynamic R1 Scenarios
+              </Button>
               <Input
                 type="number"
                 min={1}
                 max={8}
                 value={r1TurnInput}
                 onChange={(e) => setR1TurnInput(e.target.value)}
-                className="w-20"
+                className="tabular-financial bg-surface-2 border-border w-20 font-mono"
               />
               <Button
                 size="sm"
@@ -487,6 +587,7 @@ export function AdminControlTower({
                     `Opened Round 1 Turn ${r1TurnInput}.`
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 Open Turn (90s)
               </Button>
@@ -503,6 +604,7 @@ export function AdminControlTower({
                     `Resolved Round 1 Turn ${roundOne.currentTurn}.`
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 Resolve Turn
               </Button>
@@ -510,83 +612,108 @@ export function AdminControlTower({
                 size="sm"
                 disabled={loading || !isAvailable("FINALIZE_ROUND_1")}
                 onClick={() => setConfirmAction("FINALIZE_ROUND_1")}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {roundOne.finalized ? "Finalized" : "Finalize Round 1"}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </VentrixPanel>
 
-        {/* Round 2 Submission Panel */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">
-                Round 2 — Build &amp; Value
-              </CardTitle>
-              <Badge variant={roundTwo.finalized ? "secondary" : "outline"}>
-                {roundTwo.finalized
-                  ? "Finalized"
-                  : roundTwo.deadlineExpired
-                    ? "Window Closed"
-                    : roundTwo.deadline
-                      ? "Window Open"
-                      : "No Deadline"}
-              </Badge>
-            </div>
-            <CardDescription>
-              Deadline: {roundTwo.deadline ?? "Not Set"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>Qualified Teams: {roundTwo.qualifiedTeams}</div>
-              <div>Startups Created: {roundTwo.startupsCreated}</div>
-              <div>READY: {roundTwo.readySubmissions}</div>
-              <div>INCOMPLETE: {roundTwo.incompleteSubmissions}</div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={r2DeadlineInput}
-                onChange={(e) => setR2DeadlineInput(e.target.value)}
-                aria-label="Round 2 deadline ISO"
-                className="flex-1 text-xs"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={loading || !isAvailable("SET_R2_DEADLINE")}
-                onClick={() =>
-                  void runAdminAction(
-                    () => adminSetR2DeadlineAction(r2DeadlineInput),
-                    "Updated Round 2 deadline."
-                  )
+        <div id="r2-judging" className="contents">
+          <VentrixPanel
+            title="Round 2 — Build & Value"
+            subtitle={`Deadline: ${roundTwo.deadline ?? "Not Set"}`}
+            action={
+              <VentrixStatus
+                label={
+                  roundTwo.finalized
+                    ? "Finalized"
+                    : roundTwo.deadlineExpired
+                      ? "Window Closed"
+                      : roundTwo.deadline
+                        ? "Window Open"
+                        : "No Deadline"
                 }
-              >
-                Set Deadline
-              </Button>
+                tone={
+                  roundTwo.finalized
+                    ? "positive"
+                    : roundTwo.deadlineExpired
+                      ? "warning"
+                      : "accent"
+                }
+              />
+            }
+          >
+            <div className="space-y-4 text-sm">
+              <div className="tabular-financial grid grid-cols-2 gap-2 font-mono text-xs">
+                <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                  Qualified Teams: {roundTwo.qualifiedTeams}
+                </div>
+                <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                  Startups Created: {roundTwo.startupsCreated}
+                </div>
+                <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                  READY: {roundTwo.readySubmissions}
+                </div>
+                <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                  INCOMPLETE: {roundTwo.incompleteSubmissions}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={r2DeadlineInput}
+                  onChange={(e) => setR2DeadlineInput(e.target.value)}
+                  aria-label="Round 2 deadline ISO"
+                  className="bg-surface-2 border-border flex-1 font-mono text-xs"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={loading || !isAvailable("SET_R2_DEADLINE")}
+                  onClick={() =>
+                    void runAdminAction(
+                      () => adminSetR2DeadlineAction(r2DeadlineInput),
+                      "Updated Round 2 deadline."
+                    )
+                  }
+                  className="border-border bg-surface-2"
+                >
+                  Set Deadline
+                </Button>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </VentrixPanel>
+        </div>
 
-        {/* Judging Control Panel */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Judging Progress</CardTitle>
-              <Badge variant="outline">{judging.progressPct}% Complete</Badge>
-            </div>
-            <CardDescription>
-              {judging.completedScorecards} / {judging.requiredScorecards}{" "}
-              scorecards ({judging.missingScorecards} missing)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>Active Judges: {judging.activeJudges}</div>
-              <div>Judgeable Startups: {judging.judgeableStartups}</div>
-              <div>Qualified R3: {roundTwo.qualifiedR3}</div>
-              <div>
+        {/* Judging Progress */}
+        <VentrixPanel
+          title="Judging Progress"
+          subtitle={`${judging.completedScorecards} / ${judging.requiredScorecards} scorecards (${judging.missingScorecards} missing)`}
+          action={
+            <VentrixStatus
+              label={`${judging.progressPct}% Complete`}
+              tone="accent"
+            />
+          }
+        >
+          <div className="space-y-4 text-sm">
+            <VentrixProgress
+              value={judging.progressPct}
+              max={100}
+              tone="accent"
+            />
+            <div className="tabular-financial grid grid-cols-2 gap-2 font-mono text-xs">
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Active Judges: {judging.activeJudges}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Judgeable Startups: {judging.judgeableStartups}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Qualified R3: {roundTwo.qualifiedR3}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
                 Status: {roundTwo.finalized ? "Already Finalized" : "Open"}
               </div>
             </div>
@@ -594,29 +721,26 @@ export function AdminControlTower({
               size="sm"
               disabled={loading || !isAvailable("FINALIZE_ROUND_2")}
               onClick={() => setConfirmAction("FINALIZE_ROUND_2")}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {roundTwo.finalized ? "Round 2 Finalized" : "Finalize Round 2"}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </VentrixPanel>
 
-        {/* Round 3 Initialization Panel */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Round 3 Initialization</CardTitle>
-            <CardDescription>
-              Finalists (QUALIFIED_R3): {roundThree.qualifiedR3}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
+        <VentrixPanel
+          title="Round 3 Initialization"
+          subtitle={`Finalists (QUALIFIED_R3): ${roundThree.qualifiedR3}`}
+        >
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
                 Wallets:{" "}
                 {roundThree.walletsInitialized
                   ? `Initialized (${roundThree.walletTotalFundingEc} EC)`
                   : "Not Initialized"}
               </div>
-              <div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
                 Pitch Order:{" "}
                 {roundThree.pitchSequenceInitialized
                   ? `Initialized (${roundThree.pitchSequenceCount})`
@@ -634,6 +758,7 @@ export function AdminControlTower({
                     "Initialized Round 3 wallets."
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 {roundThree.walletsInitialized
                   ? "Wallets Initialized"
@@ -650,35 +775,31 @@ export function AdminControlTower({
                     "pitch_changed"
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 {roundThree.pitchSequenceInitialized
                   ? "Pitch Order Initialized"
                   : "Initialize Pitch Order"}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </VentrixPanel>
       </div>
 
       {/* Secondary: Live Arena + Market Controls */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Live Arena Controls</CardTitle>
-              <Badge variant="outline">
-                {getPitchStageLabel(roundThree.pitchStage)}
-              </Badge>
-            </div>
-            <CardDescription>
-              Slot {roundThree.pitchPosition} / {roundThree.qualifiedR3} |
-              Active Startup: {roundThree.activeStartupName ?? "None"} | Time
-              Remaining:{" "}
-              {pitchRemainingSec !== null ? `${pitchRemainingSec}s` : "—"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-xs">
+      <div id="r3-arena" className="grid gap-6 md:grid-cols-2">
+        <VentrixPanel
+          title="Live Arena Controls"
+          subtitle={`Slot ${roundThree.pitchPosition} / ${roundThree.qualifiedR3} | Active Startup: ${roundThree.activeStartupName ?? "None"} | Time Remaining: ${pitchRemainingSec !== null ? `${pitchRemainingSec}s` : "—"}`}
+          action={
+            <VentrixStatus
+              label={getPitchStageLabel(roundThree.pitchStage)}
+              tone="accent"
+            />
+          }
+        >
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground font-mono text-xs">
               Completed Pitches: {roundThree.completedPitches} /{" "}
               {roundThree.qualifiedR3}
             </p>
@@ -693,6 +814,7 @@ export function AdminControlTower({
                     "pitch_changed"
                   )
                 }
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 Start Pitch
               </Button>
@@ -707,6 +829,7 @@ export function AdminControlTower({
                     "pitch_changed"
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 Advance Stage
               </Button>
@@ -721,35 +844,35 @@ export function AdminControlTower({
                     "pitch_changed"
                   )
                 }
+                className="border-border bg-surface-2"
               >
                 Next Pitch
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </VentrixPanel>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Market Controls</CardTitle>
-              <Badge
-                variant={
-                  roundThree.market.marketFrozen ? "destructive" : "outline"
-                }
-              >
-                {roundThree.market.marketFrozen ? "FROZEN" : "OPEN"}
-              </Badge>
-            </div>
-            <CardDescription>
-              Available EC: {roundThree.market.totalAvailableEc} | Reserved EC:{" "}
-              {roundThree.market.totalReservedEc}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div>Pending: {roundThree.market.pendingOffers}</div>
-              <div>Accepted: {roundThree.market.acceptedOffers}</div>
-              <div>Expired: {roundThree.market.expiredOffers}</div>
+        <VentrixPanel
+          title="Market Controls"
+          subtitle={`Available EC: ${roundThree.market.totalAvailableEc} | Reserved EC: ${roundThree.market.totalReservedEc}`}
+          action={
+            <VentrixStatus
+              label={roundThree.market.marketFrozen ? "FROZEN" : "OPEN"}
+              tone={roundThree.market.marketFrozen ? "negative" : "positive"}
+            />
+          }
+        >
+          <div className="space-y-3 text-sm">
+            <div className="tabular-financial grid grid-cols-3 gap-2 font-mono text-xs">
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Pending: {roundThree.market.pendingOffers}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Accepted: {roundThree.market.acceptedOffers}
+              </div>
+              <div className="border-border bg-surface-2 rounded border px-2.5 py-1.5">
+                Expired: {roundThree.market.expiredOffers}
+              </div>
             </div>
             <Button
               size="sm"
@@ -761,46 +884,47 @@ export function AdminControlTower({
                 ? "Market Frozen"
                 : "Freeze & Reconcile"}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </VentrixPanel>
       </div>
 
       {/* Final Scoring, Multipliers & Results Panel */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-lg">
-              Final Scoring &amp; Assessment Bands
-            </CardTitle>
-            <Badge variant={initialResultsFinalized ? "secondary" : "outline"}>
-              {initialResultsFinalized
-                ? "Results Finalized"
-                : "Pending Finalization"}
-            </Badge>
-          </div>
-          <CardDescription>
-            Assign startup performance multipliers (2.0x / 1.5x / 1.0x / 0.75x)
-            and finalize/publish results.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-xs">
+      <div id="results-scoring">
+        <VentrixPanel
+          title="Final Scoring & Assessment Bands"
+          subtitle="Assign startup performance multipliers (2.0x / 1.5x / 1.0x / 0.75x) and finalize/publish results."
+          action={
+            <VentrixStatus
+              label={
+                initialResultsFinalized
+                  ? "Results Finalized"
+                  : "Pending Finalization"
+              }
+              tone={initialResultsFinalized ? "positive" : "warning"}
+            />
+          }
+        >
           {initialFinalistBands.length === 0 ? (
-            <p className="text-muted-foreground">No QUALIFIED_R3 finalists.</p>
+            <p className="text-muted-foreground text-xs">
+              No QUALIFIED_R3 finalists.
+            </p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 text-xs">
               {initialFinalistBands.map((f) => (
                 <div
                   key={f.startupId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2"
+                  className="border-border bg-surface-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5"
                 >
                   <div>
-                    <span className="font-semibold">{f.startupName}</span> (
-                    {f.teamName}) — Band:{" "}
-                    <span className="font-medium">
+                    <span className="text-foreground font-semibold">
+                      {f.startupName}
+                    </span>{" "}
+                    ({f.teamName}) — Band:{" "}
+                    <span className="text-primary font-mono font-semibold">
                       {f.assessmentBand ?? "UNASSIGNED"} ({f.multiplier}x)
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {(["EXCEPTIONAL", "STRONG", "MEETS", "WEAK"] as const).map(
                       (band) => (
                         <Button
@@ -822,6 +946,11 @@ export function AdminControlTower({
                               `Assigned ${band} band to ${f.startupName}.`
                             )
                           }
+                          className={
+                            f.assessmentBand === band
+                              ? "bg-primary text-primary-foreground h-7 text-[11px]"
+                              : "border-border bg-surface-1 h-7 text-[11px]"
+                          }
                         >
                           {band}
                         </Button>
@@ -832,43 +961,84 @@ export function AdminControlTower({
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </VentrixPanel>
+      </div>
+
+      {/* Staff & Access + Teams & Participants Navigation */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <VentrixPanel
+          title="Staff & Access"
+          subtitle="Provision and govern ADMIN and JUDGE accounts without Supabase Studio."
+          action={<Users className="text-primary h-4 w-4" />}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="text-muted-foreground text-xs">
+              Create Judges or additional Admins, manage role transitions with
+              Last-Admin Protection, deactivate/reactivate accounts, and reset
+              temporary credentials.
+            </div>
+            <Link
+              href="/admin/staff"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold transition-colors"
+            >
+              Open Staff &amp; Access (/admin/staff)
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </VentrixPanel>
+
+        <VentrixPanel
+          title="Teams & Participants"
+          subtitle="Generate unpredictable team codes, inspect 4/4 rosters, and recover lost participant seats."
+          action={<Users className="text-positive h-4 w-4" />}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="text-muted-foreground text-xs">
+              Provision competing teams with server-generated codes, track
+              CEO/CTO/CFO/CMO onboarding coverage, and perform audited role
+              recovery.
+            </div>
+            <Link
+              href="/admin/teams"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold transition-colors"
+            >
+              Open Teams &amp; Participants (/admin/teams)
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </VentrixPanel>
+      </div>
 
       {/* Audit Timeline */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Audit Timeline</CardTitle>
-          <CardDescription>
-            Authoritative phase transitions, finalizations, and Round 3
-            initializations
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {snapshot.auditTimeline.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              No audit events recorded yet.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {snapshot.auditTimeline.map((evt) => (
-                <div
-                  key={evt.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline">{evt.eventType}</Badge>
-                    <span className="font-medium">{evt.summary}</span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    {evt.actorLabel} · {evt.occurredAt}
-                  </div>
+      <VentrixPanel
+        title="Audit Timeline"
+        subtitle="Authoritative phase transitions, finalizations, and Round 3 initializations"
+      >
+        {snapshot.auditTimeline.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            No audit events recorded yet.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {snapshot.auditTimeline.map((evt) => (
+              <div
+                key={evt.id}
+                className="border-border bg-surface-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <VentrixStatus label={evt.eventType} tone="accent" />
+                  <span className="text-foreground font-medium">
+                    {evt.summary}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <div className="text-muted-foreground font-mono text-[11px]">
+                  {evt.actorLabel} · {evt.occurredAt}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </VentrixPanel>
     </div>
   );
 }

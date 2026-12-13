@@ -40,12 +40,18 @@ export async function requireUser(): Promise<AuthContext> {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, full_name, system_role, team_id, team_role")
+    .select("id, full_name, system_role, team_id, team_role, is_active")
     .eq("id", user.id)
     .single();
 
   if (profileError || !profile || !isSystemRole(profile.system_role)) {
     throw new UnauthenticatedError("Authoritative user profile not found");
+  }
+
+  if (profile.is_active === false) {
+    throw new UnauthenticatedError(
+      "Account has been deactivated by an administrator."
+    );
   }
 
   return {

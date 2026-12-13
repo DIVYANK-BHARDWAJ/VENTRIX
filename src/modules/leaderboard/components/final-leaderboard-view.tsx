@@ -2,17 +2,14 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { useResilientReconcile } from "@/modules/realtime/client/use-resilient-reconcile";
+import { Award, Trophy } from "lucide-react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+  VentrixEmptyState,
+  VentrixPanel,
+  VentrixStatus,
+} from "@/components/ventrix";
 import type { FinalLeaderboardSnapshot } from "@/modules/leaderboard/types";
+import { useResilientReconcile } from "@/modules/realtime/client/use-resilient-reconcile";
 
 export function FinalLeaderboardView({
   snapshot,
@@ -33,128 +30,186 @@ export function FinalLeaderboardView({
 
   if (!snapshot.published && snapshot.standings.length === 0) {
     return (
-      <Card className="mx-auto w-full max-w-4xl">
-        <CardHeader>
-          <Badge variant="secondary" className="w-fit">
-            Equity Wars Final Leaderboard
-          </Badge>
-          <CardTitle className="text-2xl font-bold">
-            Results Pending Publication
-          </CardTitle>
-          <CardDescription>
-            Current phase: {snapshot.phase}. Final standings and awards will
-            appear once results are finalized and published.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <VentrixPanel
+        title="Results Pending Publication"
+        subtitle={`Current phase: ${snapshot.phase}. Final standings and awards will appear once results are finalized and published.`}
+        accentTop
+        action={
+          <VentrixStatus label="Equity Wars Final Leaderboard" tone="warning" />
+        }
+      >
+        <VentrixEmptyState
+          title="Standings Not Yet Published"
+          description="Final portfolio valuations, grand totals, and competition awards will unlock automatically upon publication."
+        />
+      </VentrixPanel>
     );
   }
 
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary">Equity Wars Final Leaderboard</Badge>
-            <Badge variant={snapshot.published ? "default" : "outline"}>
-              {snapshot.published ? "RESULTS PUBLISHED" : "ADMIN PREVIEW"}
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-bold">
-            Final Standings &amp; Awards (100-Point Rubric)
-          </CardTitle>
-          <CardDescription>
-            Round 1 (20) + Round 2 (30) + Round 3 Pitch (20) + Investment
-            Strategy (20) + Performance (10)
-          </CardDescription>
-        </CardHeader>
-      </Card>
+  const podium = snapshot.standings.slice(0, 3);
 
-      {snapshot.awards.length > 0 && (
+  return (
+    <div className="space-y-6">
+      <VentrixPanel
+        title="Final Standings & Awards (100-Point Rubric)"
+        subtitle="Round 1 (20) + Round 2 (30) + Round 3 Pitch (20) + Investment Strategy (20) + Performance (10)"
+        accentTop
+        action={
+          <div className="flex items-center gap-2">
+            <VentrixStatus
+              label="Equity Wars Final Leaderboard"
+              tone="neutral"
+            />
+            <VentrixStatus
+              label={snapshot.published ? "RESULTS PUBLISHED" : "ADMIN PREVIEW"}
+              tone={snapshot.published ? "positive" : "warning"}
+            />
+          </div>
+        }
+      >
+        {podium.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {podium.map((row, idx) => (
+              <div
+                key={row.teamId}
+                className={`rounded-lg border p-4 ${
+                  idx === 0
+                    ? "border-primary/60 bg-primary/5"
+                    : "border-border bg-surface-2"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-primary font-mono text-xs font-bold uppercase">
+                    RANK #{row.finalRank}
+                  </span>
+                  <Trophy
+                    className={`h-4 w-4 ${
+                      idx === 0 ? "text-primary" : "text-muted-foreground"
+                    }`}
+                  />
+                </div>
+                <div className="text-foreground mt-2 text-base font-semibold">
+                  {row.teamName}
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {row.startupName} · {row.domain}
+                </div>
+                <div className="border-border mt-3 flex items-baseline justify-between border-t pt-3">
+                  <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                    Grand Total
+                  </span>
+                  <span className="tabular-financial text-primary font-mono text-xl font-bold">
+                    {row.grandTotal.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </VentrixPanel>
+
+      {snapshot.awards.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {snapshot.awards.map((award) => (
-            <Card key={award.awardKey}>
-              <CardHeader className="pb-2">
-                <Badge variant="outline" className="w-fit text-xs">
-                  {award.awardTitle}
-                </Badge>
-                <CardTitle className="text-base">{award.teamName}</CardTitle>
-                <CardDescription className="text-xs">
+            <div
+              key={award.awardKey}
+              className="border-border bg-surface-1 flex flex-col justify-between rounded-lg border p-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <VentrixStatus label={award.awardTitle} tone="strategic" />
+                  <Award className="text-primary h-4 w-4 shrink-0" />
+                </div>
+                <div className="text-foreground text-sm font-semibold">
+                  {award.teamName}
+                </div>
+                <div className="text-muted-foreground text-xs">
                   {award.startupName}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs font-semibold">
+                </div>
+              </div>
+              <div className="border-border tabular-financial text-foreground mt-3 border-t pt-2 font-mono text-xs font-semibold">
                 Score: {award.metricValue.toFixed(2)}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
-      )}
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Finalist Rankings</CardTitle>
-        </CardHeader>
-        <Separator />
-        <CardContent className="overflow-x-auto pt-4">
-          {snapshot.standings.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              No finalists ranked.
-            </p>
-          ) : (
+      <VentrixPanel
+        title="Finalist Rankings"
+        subtitle="Complete breakdown across all five evaluation pillars."
+      >
+        {snapshot.standings.length === 0 ? (
+          <VentrixEmptyState
+            title="No Finalists Ranked"
+            description="No finalists ranked."
+          />
+        ) : (
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b font-semibold">
-                  <th className="py-2 pr-3">Rank</th>
-                  <th className="py-2 pr-3">Team / Startup</th>
-                  <th className="py-2 pr-3">R1 (20)</th>
-                  <th className="py-2 pr-3">R2 (30)</th>
-                  <th className="py-2 pr-3">Pitch (20)</th>
-                  <th className="py-2 pr-3">Strategy (20)</th>
-                  <th className="py-2 pr-3">Perf (10)</th>
-                  <th className="py-2 pr-3">Portfolio (EC)</th>
-                  <th className="py-2 pr-3">Mult</th>
-                  <th className="py-2">Total (100)</th>
+                <tr className="border-border text-muted-foreground border-b font-mono text-[10px] tracking-[0.1em] uppercase">
+                  <th className="py-2.5 pr-3">Rank</th>
+                  <th className="py-2.5 pr-3">Team / Startup</th>
+                  <th className="py-2.5 pr-3 text-right">R1 (20)</th>
+                  <th className="py-2.5 pr-3 text-right">R2 (30)</th>
+                  <th className="py-2.5 pr-3 text-right">Pitch (20)</th>
+                  <th className="py-2.5 pr-3 text-right">Strategy (20)</th>
+                  <th className="py-2.5 pr-3 text-right">Perf (10)</th>
+                  <th className="py-2.5 pr-3 text-right">Portfolio (EC)</th>
+                  <th className="py-2.5 pr-3 text-right">Mult</th>
+                  <th className="py-2.5 text-right">Total (100)</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-border/60 divide-y">
                 {snapshot.standings.map((row) => (
-                  <tr key={row.teamId} className="border-b last:border-none">
-                    <td className="py-2 pr-3 font-bold">#{row.finalRank}</td>
-                    <td className="py-2 pr-3">
-                      <div className="font-medium">{row.teamName}</div>
+                  <tr
+                    key={row.teamId}
+                    className="hover:bg-surface-2/40 transition-colors"
+                  >
+                    <td className="tabular-financial text-primary py-2.5 pr-3 font-mono font-bold">
+                      #{row.finalRank}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <div className="text-foreground font-semibold">
+                        {row.teamName}
+                      </div>
                       <div className="text-muted-foreground">
                         {row.startupName} · {row.domain}
                       </div>
                     </td>
-                    <td className="py-2 pr-3">{row.round1Score.toFixed(2)}</td>
-                    <td className="py-2 pr-3">{row.round2Score.toFixed(2)}</td>
-                    <td className="py-2 pr-3">
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
+                      {row.round1Score.toFixed(2)}
+                    </td>
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
+                      {row.round2Score.toFixed(2)}
+                    </td>
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
                       {row.round3PitchScore.toFixed(2)}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
                       {row.investmentStrategyScore.toFixed(2)}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
                       {row.performanceScore.toFixed(2)}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
                       {row.portfolioValue.toFixed(2)} (+
                       {row.portfolioBonus.toFixed(2)})
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="tabular-financial py-2.5 pr-3 text-right font-mono">
                       {row.performanceMultiplier.toFixed(2)}x
                     </td>
-                    <td className="py-2 font-bold">
+                    <td className="tabular-financial text-primary py-2.5 text-right font-mono font-bold">
                       {row.grandTotal.toFixed(2)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </VentrixPanel>
     </div>
   );
 }

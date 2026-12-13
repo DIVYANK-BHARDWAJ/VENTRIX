@@ -117,3 +117,31 @@ VENTRIX uses a **modular monolithic architecture** deployed on **Vercel** and **
 - **100-Point Grand Total**: `Round 1 (0–20) + Round 2 (0–30) + Round 3 Pitch (0–20) + Investment Strategy (0–20: 0–12 Judge Dossier + 0–8 Portfolio Bonus) + Performance (0–10)`.
 - **Portfolio Valuation & Normalization**: `Available EC + SUM(Accepted Investment EC * Target Startup Multiplier)` (`2.0x / 1.5x / 1.0x / 0.75x`), with `4.00 / 8.00` equality midpoint (`OQ-006` / `DEC-008`).
 - **Routes**: `/judge/round-3` (Round 3 Judge Portal) and `/leaderboard` (Final Standings & 5 Automated Awards, gated on `RESULTS_PUBLISHED`).
+
+
+## Production Deployment & Event Rehearsal (EWE-017)
+
+- **Health Endpoint**: `GET /api/health` ([route.ts](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/app/api/health/route.ts)) reports safe operational status (`ok`/`degraded`, `commitSha`, `dbReachable`, `serverTimestamp`) with `Cache-Control: no-store`.
+- **Operations Documentation**: [PRODUCTION_RUNBOOK.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/PRODUCTION_RUNBOOK.md) and [EVENT_DAY_CHECKLIST.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/EVENT_DAY_CHECKLIST.md).
+- **Pre-Event Readiness & Provisioning**: `admin_provision_teams(p_teams)` and `get_pre_event_readiness()` (`20261213050000_production_readiness_and_provisioning.sql`).
+
+
+## Dynamic Round 1 Team-Specific Scenario Engine (EWE-018)
+
+- **Version & Seed**: `R1_DYNAMIC_V1` seeded deterministically via `md5('R1_DYNAMIC_V1:' || team_id || ':' || turn_number)` inside PostgreSQL (`_generate_r1_team_scenario_payload`), requiring zero external/paid APIs.
+- **Persistence & Immutability**: `public.r1_team_scenarios` (`UNIQUE(team_id, turn_number)`) stores each team's 8 resolved scenarios; `initialize_round_one_team_scenarios()` (`ADMIN`-only, `LOBBY`-only, idempotent) generates missing instances without rerolling existing teams.
+- **Readiness Gate**: `get_pre_event_readiness()` requires `8/8` dynamic scenarios for every `ACTIVE_R1` team.
+
+
+## VENTRIX Design System & UI Architecture (EWE-019)
+
+- **Design System Spec**: See [docs/DESIGN_SYSTEM.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/DESIGN_SYSTEM.md).
+- **Primitives**: `src/components/ventrix/index.tsx` and `src/components/ventrix/shell.tsx` implement the dark-first graphite financial/broadcast terminal UI (`Inter` + `JetBrains Mono`, `.tabular-financial`, semantic status pills, live badges, timers, and progress bars) using 100% free/open-source packages.
+
+
+## Staff Provisioning & First-Admin Bootstrap (EWE-020)
+
+- **Bootstrap Route**: `/setup/bootstrap-admin` provisions the initial `ADMIN` when `admin_count = 0` using server-only `VENTRIX_BOOTSTRAP_ADMIN_SECRET` and `bootstrap_claim_first_admin()`.
+- **Staff Console**: `/admin/staff` (linked from `/admin` **Staff & Access**) lets authenticated `ADMIN` users create `ADMIN`/`JUDGE` accounts, manage roles, deactivate/reactivate access non-destructively, and reset temporary credentials. See [docs/STAFF_ACCESS_MANAGEMENT.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/STAFF_ACCESS_MANAGEMENT.md).
+- **Participant Entry (`/join`) & Team Management (`/admin/teams`)**: Participants join passwordlessly via Supabase Anonymous Auth (`Team Code + Display Name + Role`), completely separated from Staff Login (`/login`). Admins provision teams and recover lost participant seats in `/admin/teams`.
+- **Self-Service Team Creation (`/join`, EWE-020R3)**: Participants can choose **Create Team** (Team Name + Display Name → server-generated `EQT-XXXXXX` code, creator auto-assigned `CEO`) or **Join Team** (Team Code + Display Name + `CTO`/`CFO`/`CMO`).

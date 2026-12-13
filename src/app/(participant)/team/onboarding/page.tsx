@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  VentrixPanel,
+  VentrixStatus,
+  VentrixWarningBanner,
+} from "@/components/ventrix";
+import { VentrixShell } from "@/components/ventrix/shell";
 import { ForbiddenView } from "@/modules/auth/components/forbidden-view";
 import { requireSystemRole } from "@/modules/auth/server/guards";
 import { ForbiddenError, UnauthenticatedError } from "@/modules/auth/types";
@@ -21,7 +20,7 @@ export default async function TeamOnboardingPage() {
     ctx = await requireSystemRole("PARTICIPANT");
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
-      redirect("/login");
+      redirect("/join");
     }
     if (error instanceof ForbiddenError) {
       return <ForbiddenView requiredRole="PARTICIPANT" />;
@@ -37,27 +36,35 @@ export default async function TeamOnboardingPage() {
 
   if (state.inconsistent) {
     return (
-      <main className="bg-background flex min-h-screen items-center justify-center px-4 py-12">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Account State Requires Attention</CardTitle>
-            <CardDescription>
-              Your team assignment is partially populated and cannot be
-              self-corrected.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-muted-foreground text-sm">
-            Please contact an Equity Wars administrator to reset your team slot
-            before continuing.
-          </CardContent>
-        </Card>
-      </main>
+      <VentrixShell
+        phaseLabel="ONBOARDING"
+        identityLabel={ctx.email ?? "PARTICIPANT"}
+      >
+        <div className="mx-auto max-w-lg py-12">
+          <VentrixPanel
+            title="Account State Requires Attention"
+            subtitle="Your team assignment is partially populated and cannot be self-corrected."
+            accentTop
+            action={<VentrixStatus label="LOCKED" tone="warning" />}
+          >
+            <VentrixWarningBanner
+              title="Administrative Reset Required"
+              message="Please contact an Equity Wars administrator to reset your team slot before continuing."
+            />
+          </VentrixPanel>
+        </div>
+      </VentrixShell>
     );
   }
 
   return (
-    <main className="bg-background flex min-h-screen items-center justify-center px-4 py-12">
-      <OnboardingForm />
-    </main>
+    <VentrixShell
+      phaseLabel="TEAM ONBOARDING"
+      identityLabel={ctx.email ?? "PARTICIPANT"}
+    >
+      <div className="mx-auto flex max-w-2xl justify-center py-8">
+        <OnboardingForm />
+      </div>
+    </VentrixShell>
   );
 }

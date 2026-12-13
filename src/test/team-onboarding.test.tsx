@@ -134,7 +134,7 @@ describe("EWE-005 Onboarding Form & Participant Shell UI", () => {
       </ParticipantShell>
     );
     expect(screen.getAllByText("Alpha FinTech").length).toBeGreaterThan(0);
-    expect(screen.getByText("FinTech")).toBeInTheDocument();
+    expect(screen.getAllByText("FinTech").length).toBeGreaterThan(0);
     expect(screen.getAllByText("CEO").length).toBeGreaterThan(0);
     expect(screen.getByText(/Phase: Lobby/i)).toBeInTheDocument();
     expect(screen.getByText(/Onboarding: JOINED/i)).toBeInTheDocument();

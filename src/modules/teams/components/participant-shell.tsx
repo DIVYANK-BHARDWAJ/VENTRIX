@@ -1,82 +1,89 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { appConfig } from "@/config/app";
+import { VentrixStatus } from "@/components/ventrix";
+import { VentrixShell, type VentrixNavItem } from "@/components/ventrix/shell";
 import { getPhaseLabel } from "@/modules/event-state/utils/transitions";
 import { logoutAction } from "@/modules/teams/server/actions";
 import type { ParticipantShellData } from "@/modules/teams/types";
 
+const R2_OR_LATER = new Set([
+  "R2_BUILD",
+  "R2_JUDGING",
+  "R3_ARENA_LIVE",
+  "R3_MARKET_FROZEN",
+  "RESULTS_PUBLISHED",
+]);
+
+const R3_OR_LATER = new Set([
+  "R3_ARENA_LIVE",
+  "R3_MARKET_FROZEN",
+  "RESULTS_PUBLISHED",
+]);
+
 export function ParticipantShell({
   data,
+  activeHref = "/team",
   children,
 }: Readonly<{
   data: ParticipantShellData;
+  activeHref?: string;
   children: React.ReactNode;
 }>) {
+  const r1Available = data.currentPhase !== "LOBBY";
+  const r2Available = R2_OR_LATER.has(data.currentPhase);
+  const r3Available = R3_OR_LATER.has(data.currentPhase);
+
+  const navItems: VentrixNavItem[] = [
+    { href: "/team", label: "Team Dashboard", active: activeHref === "/team" },
+    {
+      href: "/team/gauntlet",
+      label: "Founder’s Gauntlet",
+      active: activeHref === "/team/gauntlet",
+      disabled: !r1Available && activeHref !== "/team/gauntlet",
+      disabledReason: "Opens when Round 1 starts",
+    },
+    {
+      href: "/team/build",
+      label: "Build & Value",
+      active: activeHref === "/team/build",
+      disabled: !r2Available && activeHref !== "/team/build",
+      disabledReason: "Opens in Round 2",
+    },
+    {
+      href: "/team/arena",
+      label: "Equity Arena",
+      active: activeHref === "/team/arena",
+      disabled: !r3Available && activeHref !== "/team/arena",
+      disabledReason: "Opens in Round 3",
+    },
+    {
+      href: "/leaderboard",
+      label: "Leaderboard",
+      active: activeHref === "/leaderboard",
+    },
+  ];
+
   return (
-    <div className="bg-background flex min-h-screen flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-bold tracking-tight">
-              {appConfig.name}
-            </span>
-            <Badge variant="outline">{appConfig.eventName}</Badge>
-            <Badge variant="secondary">
-              Phase: {getPhaseLabel(data.currentPhase)}
-            </Badge>
-          </div>
-
-          <nav
-            aria-label="Participant navigation"
-            className="flex items-center gap-2"
-          >
-            <Link
-              href="/team"
-              className="bg-accent text-accent-foreground rounded-md px-3 py-1.5 text-sm font-medium"
+    <VentrixShell
+      navItems={navItems}
+      phaseLabel={`Phase: ${getPhaseLabel(data.currentPhase)}`}
+      identityLabel={data.teamName}
+      rightSlot={
+        <div className="flex items-center gap-2">
+          <VentrixStatus label={data.teamRole} tone="accent" />
+          <form action={logoutAction}>
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              className="border-border bg-surface-2 hover:border-border-strong hover:bg-surface-3 h-7 text-xs"
             >
-              Overview
-            </Link>
-            <Link
-              href="/team/gauntlet"
-              className="hover:bg-accent rounded-md px-3 py-1.5 text-sm font-medium"
-            >
-              The Genesis (R1)
-            </Link>
-            <Link
-              href="/team/build"
-              className="hover:bg-accent rounded-md px-3 py-1.5 text-sm font-medium"
-            >
-              Build &amp; Value (R2)
-            </Link>
-            <Link
-              href="/team/arena"
-              className="hover:bg-accent rounded-md px-3 py-1.5 text-sm font-medium"
-            >
-              Equity Arena (R3)
-            </Link>
-            <span
-              aria-disabled="true"
-              className="text-muted-foreground cursor-not-allowed rounded-md px-3 py-1.5 text-sm"
-            >
-              Leaderboard (Soon)
-            </span>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">{data.teamName}</span>
-            <Badge>{data.teamRole}</Badge>
-            <form action={logoutAction}>
-              <Button type="submit" variant="outline" size="sm">
-                Log out
-              </Button>
-            </form>
-          </div>
+              Log out
+            </Button>
+          </form>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        {children}
-      </main>
-    </div>
+      }
+    >
+      {children}
+    </VentrixShell>
   );
 }

@@ -24,7 +24,7 @@ export default async function TeamGauntletPage() {
     ctx = await requireSystemRole("PARTICIPANT");
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
-      redirect("/login");
+      redirect("/join");
     }
     if (error instanceof ForbiddenError) {
       return <ForbiddenView requiredRole="PARTICIPANT" />;
@@ -57,7 +57,7 @@ export default async function TeamGauntletPage() {
     : [null, null];
 
   return (
-    <ParticipantShell data={shellData}>
+    <ParticipantShell data={shellData} activeHref="/team/gauntlet">
       <GauntletWorkspace
         vitals={vitals}
         turnView={turnView}

@@ -23,7 +23,7 @@ export default async function TeamArenaPage() {
     ctx = await requireSystemRole("PARTICIPANT");
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
-      redirect("/login");
+      redirect("/join");
     }
     if (error instanceof ForbiddenError) {
       return <ForbiddenView requiredRole="PARTICIPANT" />;
@@ -45,7 +45,7 @@ export default async function TeamArenaPage() {
   ]);
 
   return (
-    <ParticipantShell data={shellData}>
+    <ParticipantShell data={shellData} activeHref="/team/arena">
       <LiveArenaWorkspace
         initialArena={arena}
         initialWallet={wallet}

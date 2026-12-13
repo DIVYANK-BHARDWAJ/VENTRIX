@@ -2,20 +2,21 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import { Calculator, Database, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import {
+  VentrixEmptyState,
+  VentrixErrorState,
+  VentrixMetric,
+  VentrixPanel,
+  VentrixStatus,
+  VentrixSuccessState,
+  VentrixWarningBanner,
+} from "@/components/ventrix";
+import type { RoundTwoResultsResponse } from "@/modules/judging/types";
 import { roundTwoStartupInputSchema } from "@/modules/round-two/schemas/startup";
 import { saveRoundTwoStartupAction } from "@/modules/round-two/server/actions";
-import type { RoundTwoResultsResponse } from "@/modules/judging/types";
 import type {
   RoundTwoStartupSubmission,
   RoundTwoSubmissionState,
@@ -63,74 +64,67 @@ export function BuildWorkspace({
   if (initialState.teamStatus !== "QUALIFIED_R2") {
     const myR2 = initialResults?.finalized ? initialResults.myTeam : null;
     return (
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="outline">Round 2 — The Build &amp; Value</Badge>
-              <Badge
-                variant={
-                  myR2?.qualificationStatus === "QUALIFIED_R3"
-                    ? "default"
-                    : "destructive"
-                }
-              >
-                {initialState.teamStatus}
-              </Badge>
-            </div>
-            <CardTitle className="text-xl font-bold">
-              {myR2
-                ? myR2.qualificationStatus === "QUALIFIED_R3"
+      <VentrixPanel
+        title={
+          myR2
+            ? myR2.qualificationStatus === "QUALIFIED_R3"
+              ? "Advanced to Equity Arena"
+              : "Build & Value Complete"
+            : "Round 2 Submission Locked"
+        }
+        subtitle={`Team ${initialState.teamName} currently has status ${initialState.teamStatus}. Only teams qualified for Round 2 (QUALIFIED_R2) can create or edit a startup submission.`}
+        accentTop
+        action={
+          <div className="flex items-center gap-2">
+            <VentrixStatus label="ROUND 2 — THE BUILD & VALUE" tone="neutral" />
+            <VentrixStatus
+              label={initialState.teamStatus}
+              tone={
+                myR2?.qualificationStatus === "QUALIFIED_R3"
+                  ? "positive"
+                  : "negative"
+              }
+            />
+          </div>
+        }
+      >
+        {myR2 ? (
+          <div className="grid gap-3 sm:grid-cols-4">
+            <VentrixMetric
+              label="Round 2 Score"
+              value={`${myR2.round2Score.toFixed(2)} / 30.00`}
+              tone="accent"
+            />
+            <VentrixMetric
+              label="Cumulative Score"
+              value={`${myR2.cumulativeR2.toFixed(2)} / 50.00`}
+              tone="positive"
+            />
+            <VentrixMetric
+              label="Rank"
+              value={myR2.rank !== null ? `#${myR2.rank}` : "Unranked"}
+            />
+            <VentrixMetric
+              label="Qualification Status"
+              value={
+                myR2.qualificationStatus === "QUALIFIED_R3"
                   ? "Advanced to Equity Arena"
                   : "Build & Value Complete"
-                : "Round 2 Submission Locked"}
-            </CardTitle>
-            <CardDescription>
-              Team {initialState.teamName} currently has status{" "}
-              {initialState.teamStatus}. Only teams qualified for Round 2
-              (QUALIFIED_R2) can create or edit a startup submission.
-            </CardDescription>
-          </CardHeader>
-          {myR2 ? (
-            <CardContent className="grid gap-3 pt-2 text-sm sm:grid-cols-4">
-              <div>
-                <span className="text-muted-foreground block text-xs">
-                  Round 2 Score
-                </span>
-                <span className="font-semibold">
-                  {myR2.round2Score.toFixed(2)} / 30.00
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-xs">
-                  Cumulative Score
-                </span>
-                <span className="font-semibold">
-                  {myR2.cumulativeR2.toFixed(2)} / 50.00
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-xs">
-                  Rank
-                </span>
-                <span className="font-semibold">
-                  {myR2.rank !== null ? `#${myR2.rank}` : "Unranked"}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-xs">
-                  Qualification Status
-                </span>
-                <span className="font-semibold">
-                  {myR2.qualificationStatus === "QUALIFIED_R3"
-                    ? "Advanced to Equity Arena"
-                    : "Build & Value Complete"}
-                </span>
-              </div>
-            </CardContent>
-          ) : null}
-        </Card>
-      </div>
+              }
+              tone={
+                myR2.qualificationStatus === "QUALIFIED_R3"
+                  ? "positive"
+                  : "neutral"
+              }
+            />
+          </div>
+        ) : (
+          <VentrixEmptyState
+            title="Submission Editing Unavailable"
+            description="Your team is not in QUALIFIED_R2 status."
+          />
+        )}
+      </VentrixPanel>
     );
   }
 
@@ -179,334 +173,313 @@ export function BuildWorkspace({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary">Round 2 — The Build &amp; Value</Badge>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">Phase: {initialState.phase}</Badge>
-              <Badge variant={readiness === "READY" ? "default" : "secondary"}>
-                Readiness: {readiness}
-              </Badge>
-            </div>
+      <VentrixPanel
+        title={`Startup Submission & Valuation — ${initialState.teamName}`}
+        subtitle={`Submission deadline: ${initialState.r2SubmissionEndsAt ?? "Not set yet"} | Server time: ${initialState.serverNow}`}
+        accentTop
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <VentrixStatus
+              label="Round 2 — The Build & Value"
+              tone="strategic"
+            />
+            <VentrixStatus
+              label={`Phase: ${initialState.phase}`}
+              tone="neutral"
+            />
+            <VentrixStatus
+              label={`Readiness: ${readiness}`}
+              tone={readiness === "READY" ? "positive" : "warning"}
+            />
           </div>
-          <CardTitle className="text-2xl font-bold">
-            Startup Submission &amp; Valuation — {initialState.teamName}
-          </CardTitle>
-          <CardDescription>
-            Submission deadline:{" "}
-            {initialState.r2SubmissionEndsAt ?? "Not set yet"} | Server time:{" "}
-            {initialState.serverNow}
-          </CardDescription>
-        </CardHeader>
+        }
+      >
         {!initialState.isEditable ? (
-          <CardContent>
-            <p
-              role="status"
-              className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm font-medium"
-            >
-              Submissions are currently read-only. Editing is permitted only
-              while the event is in R2_BUILD and before the submission deadline.
-            </p>
-          </CardContent>
+          <VentrixWarningBanner
+            title="Read-Only Window"
+            message="Submissions are currently read-only. Editing is permitted only while the event is in R2_BUILD and before the submission deadline."
+          />
         ) : null}
-      </Card>
+      </VentrixPanel>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">
-              Startup Profile &amp; Terms
-            </CardTitle>
-            <CardDescription>
-              All valuation calculations and URL checks are enforced by
-              PostgreSQL.
-            </CardDescription>
-          </CardHeader>
-          <Separator />
-          <CardContent className="pt-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="startup-name" className="text-sm font-medium">
-                  Startup Name
-                </label>
-                <Input
-                  id="startup-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  disabled={!initialState.isEditable || saving}
-                  placeholder="e.g. NovaGrid AI"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="startup-tagline"
-                  className="text-sm font-medium"
-                >
-                  Tagline
-                </label>
-                <Input
-                  id="startup-tagline"
-                  value={tagline}
-                  onChange={(e) => setTagline(e.target.value)}
-                  disabled={!initialState.isEditable || saving}
-                  placeholder="One-line value proposition"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="startup-description"
-                  className="text-sm font-medium"
-                >
-                  Concept Description
-                </label>
-                <textarea
-                  id="startup-description"
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  disabled={!initialState.isEditable || saving}
-                  placeholder="Problem, solution, traction, and architecture..."
-                  className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="demo-url" className="text-sm font-medium">
-                    MVP / Demo URL (HTTPS)
-                  </label>
-                  <Input
-                    id="demo-url"
-                    type="url"
-                    value={demoUrl}
-                    onChange={(e) => setDemoUrl(e.target.value)}
-                    disabled={!initialState.isEditable || saving}
-                    placeholder="https://demo.example.com"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="deck-url" className="text-sm font-medium">
-                    Pitch Deck URL (HTTPS)
-                  </label>
-                  <Input
-                    id="deck-url"
-                    type="url"
-                    value={deckUrl}
-                    onChange={(e) => setDeckUrl(e.target.value)}
-                    disabled={!initialState.isEditable || saving}
-                    placeholder="https://deck.example.com"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="pre-money-val"
-                    className="text-sm font-medium"
-                  >
-                    Pre-Money Valuation (EC)
-                  </label>
-                  <Input
-                    id="pre-money-val"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    value={preMoneyVal}
-                    onChange={(e) => setPreMoneyVal(e.target.value)}
-                    disabled={!initialState.isEditable || saving}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="max-equity-pct"
-                    className="text-sm font-medium"
-                  >
-                    Max Equity Pool (1–49%)
-                  </label>
-                  <Input
-                    id="max-equity-pct"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    max="49"
-                    value={maxEquityPct}
-                    onChange={(e) => setMaxEquityPct(e.target.value)}
-                    disabled={!initialState.isEditable || saving}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="min-investment-ec"
-                    className="text-sm font-medium"
-                  >
-                    Min Investment (&ge; 50 EC)
-                  </label>
-                  <Input
-                    id="min-investment-ec"
-                    type="number"
-                    step="0.01"
-                    min="50"
-                    value={minInvestmentEc}
-                    onChange={(e) => setMinInvestmentEc(e.target.value)}
-                    disabled={!initialState.isEditable || saving}
-                    required
-                  />
-                </div>
-              </div>
-
-              {error ? (
-                <p
-                  role="alert"
-                  className="text-destructive text-sm font-medium"
-                >
-                  {error}
-                </p>
-              ) : null}
-
-              {successMsg ? (
-                <p
-                  role="status"
-                  className="text-sm font-medium text-emerald-600 dark:text-emerald-400"
-                >
-                  {successMsg}
-                </p>
-              ) : null}
-
-              <Button
-                type="submit"
-                disabled={!initialState.isEditable || saving}
+        <VentrixPanel
+          title="Startup Profile & Terms"
+          subtitle="All valuation calculations and URL checks are enforced by PostgreSQL."
+          className="lg:col-span-2"
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="startup-name"
+                className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
               >
-                {saving ? "Saving Startup..." : "Save Startup Submission"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                Startup Name
+              </label>
+              <Input
+                id="startup-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!initialState.isEditable || saving}
+                placeholder="e.g. NovaGrid AI"
+                required
+                className="bg-surface-2 border-border focus-visible:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="startup-tagline"
+                className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+              >
+                Tagline
+              </label>
+              <Input
+                id="startup-tagline"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                disabled={!initialState.isEditable || saving}
+                placeholder="One-line value proposition"
+                className="bg-surface-2 border-border focus-visible:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="startup-description"
+                className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+              >
+                Concept Description
+              </label>
+              <textarea
+                id="startup-description"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                disabled={!initialState.isEditable || saving}
+                placeholder="Problem, solution, traction, and architecture..."
+                className="bg-surface-2 border-border text-foreground placeholder:text-muted-foreground focus-visible:border-primary flex w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="demo-url"
+                  className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+                >
+                  MVP / Demo URL (HTTPS)
+                </label>
+                <Input
+                  id="demo-url"
+                  type="url"
+                  value={demoUrl}
+                  onChange={(e) => setDemoUrl(e.target.value)}
+                  disabled={!initialState.isEditable || saving}
+                  placeholder="https://demo.example.com"
+                  className="bg-surface-2 border-border focus-visible:border-primary font-mono text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="deck-url"
+                  className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+                >
+                  Pitch Deck URL (HTTPS)
+                </label>
+                <Input
+                  id="deck-url"
+                  type="url"
+                  value={deckUrl}
+                  onChange={(e) => setDeckUrl(e.target.value)}
+                  disabled={!initialState.isEditable || saving}
+                  placeholder="https://deck.example.com"
+                  className="bg-surface-2 border-border focus-visible:border-primary font-mono text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="pre-money-val"
+                  className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+                >
+                  Pre-Money Valuation (EC)
+                </label>
+                <Input
+                  id="pre-money-val"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  value={preMoneyVal}
+                  onChange={(e) => setPreMoneyVal(e.target.value)}
+                  disabled={!initialState.isEditable || saving}
+                  required
+                  className="tabular-financial bg-surface-2 border-border focus-visible:border-primary font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="max-equity-pct"
+                  className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+                >
+                  Max Equity Pool (1–49%)
+                </label>
+                <Input
+                  id="max-equity-pct"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  max="49"
+                  value={maxEquityPct}
+                  onChange={(e) => setMaxEquityPct(e.target.value)}
+                  disabled={!initialState.isEditable || saving}
+                  required
+                  className="tabular-financial bg-surface-2 border-border focus-visible:border-primary font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="min-investment-ec"
+                  className="text-muted-foreground font-mono text-[11px] font-semibold uppercase"
+                >
+                  Min Investment (&ge; 50 EC)
+                </label>
+                <Input
+                  id="min-investment-ec"
+                  type="number"
+                  step="0.01"
+                  min="50"
+                  value={minInvestmentEc}
+                  onChange={(e) => setMinInvestmentEc(e.target.value)}
+                  disabled={!initialState.isEditable || saving}
+                  required
+                  className="tabular-financial bg-surface-2 border-border focus-visible:border-primary font-mono"
+                />
+              </div>
+            </div>
+
+            {error ? (
+              <VentrixErrorState title="Validation Error" message={error} />
+            ) : null}
+            {successMsg ? <VentrixSuccessState message={successMsg} /> : null}
+
+            <Button
+              type="submit"
+              disabled={!initialState.isEditable || saving}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {saving ? "Saving Startup..." : "Save Startup Submission"}
+            </Button>
+          </form>
+        </VentrixPanel>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                Live Formula Preview (Non-Authoritative)
-              </CardTitle>
-              <CardDescription>
-                Mirrors Vpost = Vpre / (1 - Emax / 100)
-              </CardDescription>
-            </CardHeader>
-            <Separator />
-            <CardContent className="space-y-3 pt-4 text-sm">
-              {preview ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Post-Money Valuation
-                    </span>
-                    <span className="font-semibold">
-                      {preview.postMoneyVal.toFixed(2)} EC
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Target Investment
-                    </span>
-                    <span className="font-semibold">
-                      {preview.targetInvestment.toFixed(2)} EC
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Founder Equity After Max Pool
-                    </span>
-                    <span className="font-semibold">
-                      {preview.founderEquityPct.toFixed(2)}%
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p className="text-muted-foreground">
-                  Enter valid valuation (&gt; 0) and equity (1–49%) to preview.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <VentrixPanel
+            title="Live Formula Preview (Non-Authoritative)"
+            subtitle="Mirrors Vpost = Vpre / (1 - Emax / 100)"
+            action={<Calculator className="text-primary h-4 w-4" />}
+          >
+            {preview ? (
+              <div className="space-y-3 text-sm">
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Post-Money Valuation
+                  </span>
+                  <span className="tabular-financial text-primary font-mono font-semibold">
+                    {preview.postMoneyVal.toFixed(2)} EC
+                  </span>
+                </div>
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Target Investment
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {preview.targetInvestment.toFixed(2)} EC
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground text-xs">
+                    Founder Equity After Max Pool
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {preview.founderEquityPct.toFixed(2)}%
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-xs">
+                Enter valid valuation (&gt; 0) and equity (1–49%) to preview.
+              </p>
+            )}
+          </VentrixPanel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                Authoritative Saved Snapshot
-              </CardTitle>
-              <CardDescription>
-                Persisted PostgreSQL values for {initialState.teamName}
-              </CardDescription>
-            </CardHeader>
-            <Separator />
-            <CardContent className="space-y-3 pt-4 text-sm">
-              {savedStartup ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge
-                      variant={
-                        savedStartup.readinessStatus === "READY"
-                          ? "default"
-                          : "secondary"
-                      }
-                    >
-                      {savedStartup.readinessStatus}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Post-Money Valuation
-                    </span>
-                    <span className="font-semibold">
-                      {savedStartup.postMoneyVal.toFixed(2)} EC
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Target Investment
-                    </span>
-                    <span className="font-semibold">
-                      {savedStartup.targetInvestment.toFixed(2)} EC
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Founder Equity
-                    </span>
-                    <span className="font-semibold">
-                      {savedStartup.founderEquityPct.toFixed(2)}%
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Remaining Equity Pool
-                    </span>
-                    <span className="font-semibold">
-                      {savedStartup.remainingEquityPct.toFixed(2)}%
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground text-xs">
-                    Last saved: {savedStartup.updatedAt}
-                  </p>
-                </>
-              ) : (
-                <p className="text-muted-foreground">
-                  No startup saved yet for this team.
+          <VentrixPanel
+            title="Authoritative Saved Snapshot"
+            subtitle={`Persisted PostgreSQL values for ${initialState.teamName}`}
+            action={<Database className="text-positive h-4 w-4" />}
+          >
+            {savedStartup ? (
+              <div className="space-y-3 text-sm">
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">Status</span>
+                  <VentrixStatus
+                    label={savedStartup.readinessStatus}
+                    tone={
+                      savedStartup.readinessStatus === "READY"
+                        ? "positive"
+                        : "warning"
+                    }
+                  />
+                </div>
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Post-Money Valuation
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {savedStartup.postMoneyVal.toFixed(2)} EC
+                  </span>
+                </div>
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Target Investment
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {savedStartup.targetInvestment.toFixed(2)} EC
+                  </span>
+                </div>
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Founder Equity
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {savedStartup.founderEquityPct.toFixed(2)}%
+                  </span>
+                </div>
+                <div className="border-border flex items-center justify-between border-b pb-2">
+                  <span className="text-muted-foreground text-xs">
+                    Remaining Equity Pool
+                  </span>
+                  <span className="tabular-financial font-mono font-semibold">
+                    {savedStartup.remainingEquityPct.toFixed(2)}%
+                  </span>
+                </div>
+                <p className="text-muted-foreground font-mono text-[11px]">
+                  Last saved: {savedStartup.updatedAt}
                 </p>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            ) : (
+              <VentrixEmptyState
+                title="No Saved Snapshot"
+                description="No startup saved yet for this team."
+              />
+            )}
+          </VentrixPanel>
         </div>
       </div>
     </div>
