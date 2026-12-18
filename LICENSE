@@ -1,0 +1,116 @@
+VENTRIX SOURCE-AVAILABLE LICENSE
+Version 1.0 — December 2026
+
+Copyright (c) 2026 Divyank Bhardwaj
+All rights reserved.
+
+1. PURPOSE
+
+This license governs use of the VENTRIX source code, documentation, database
+migrations, schemas, user-interface assets, competition logic, simulation
+logic, scoring models, event-control workflows, and other original material
+distributed in this repository (collectively, the "Software").
+
+VENTRIX is source-available. It is NOT open-source software as that term is
+defined by the Open Source Initiative, and this license is not an OSI-approved
+license.
+
+2. LIMITED PERMISSION
+
+Subject to every condition in this license, you are granted a limited,
+revocable, non-exclusive, non-transferable, non-sublicensable permission to:
+
+(a) view and study the Software;
+(b) run the Software locally for personal learning, evaluation, testing, or
+    security research conducted in good faith;
+(c) make private modifications for the foregoing purposes; and
+(d) quote small portions of the Software where permitted by applicable law,
+    provided attribution is preserved.
+
+No other rights are granted.
+
+3. PROHIBITED USES
+
+Without prior written permission from the copyright holder, you may NOT:
+
+(a) copy or redistribute the Software, in whole or in substantial part;
+(b) publish modified or unmodified copies of the Software;
+(c) sublicense, sell, rent, lease, license, commercialize, or otherwise make
+    the Software available to third parties;
+(d) deploy the Software as a public, hosted, managed, SaaS, event-management,
+    competition-management, judging, simulation, or investment platform;
+(e) use the Software, or substantial portions of its architecture, workflows,
+    database logic, simulation mechanics, scoring logic, or UI implementation,
+    to create or operate a competing or substantially equivalent product or
+    service;
+(f) remove or alter copyright, attribution, license, security, or provenance
+    notices;
+(g) falsely represent the Software or a derivative work as your original work;
+(h) use the Software in a manner that violates applicable law, infringes third-
+    party rights, facilitates fraud, or misrepresents virtual competition
+    credits or simulated equity as real securities, money, or ownership; or
+(i) circumvent technical, contractual, access-control, or licensing
+    restrictions associated with the Software.
+
+4. CONTRIBUTIONS
+
+Unless a separate written agreement applies, by intentionally submitting a
+contribution to this repository you represent that you have the right to submit
+it and grant the copyright holder a perpetual, worldwide, irrevocable,
+royalty-free license to use, reproduce, modify, distribute, sublicense, and
+commercialize that contribution as part of VENTRIX or related works.
+
+Submitting a contribution does not grant you ownership of VENTRIX or any right
+to redistribute the repository.
+
+5. THIRD-PARTY SOFTWARE
+
+VENTRIX depends on third-party packages and services. Those components remain
+subject to their respective licenses and terms. Nothing in this license changes
+or restricts rights independently granted by those third parties.
+
+6. TRADEMARKS AND BRANDING
+
+No permission is granted to use the names "VENTRIX", "Equity Wars", "Equity
+Wars Exchange", associated logos, visual identity, or other branding in a way
+that suggests endorsement, affiliation, sponsorship, or authorization.
+
+7. SECURITY RESEARCH
+
+Good-faith security research is permitted only within the boundaries described
+in SECURITY.md. Permission to perform security research does not include
+permission to access third-party data, disrupt live events, degrade service,
+retain exposed credentials, or publicly disclose unremediated vulnerabilities.
+
+8. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, SECURITY, AVAILABILITY,
+ACCURACY, OR FITNESS FOR A PARTICULAR EVENT.
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE
+LIABLE FOR ANY CLAIM, LOSS, DAMAGE, BUSINESS INTERRUPTION, DATA LOSS, EVENT
+DISRUPTION, LOST PROFITS, OR OTHER LIABILITY ARISING FROM OR RELATED TO USE OF
+THE SOFTWARE.
+
+9. TERMINATION
+
+Any permission granted by this license terminates automatically upon breach of
+its terms. Upon termination, you must stop using and delete copies of the
+Software that you are not otherwise legally entitled to retain.
+
+10. EXCEPTIONS
+
+Additional rights, commercial licenses, redistribution rights, event-use
+permissions, or integration permissions may be granted only through explicit
+written authorization from the copyright holder.
+
+11. GOVERNING RIGHTS
+
+All rights not expressly granted under this license are reserved by the
+copyright holder. Nothing in this license limits rights that cannot lawfully be
+waived or restricted under applicable law.
+
+For licensing inquiries, contact the repository owner through the official
+GitHub profile associated with this repository.
