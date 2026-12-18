@@ -1,147 +1,901 @@
-# VENTRIX — Equity Wars Exchange (EWE)
+# VENTRIX
 
-**Build. Survive. Invest. Dominate.**
+> **A real-time startup competition operating system for high-pressure simulation, judging, live equity negotiation, and virtual investment.**
 
-VENTRIX is a real-time, multiplayer startup competition and virtual investment platform currently being developed to operate the **Equity Wars** competition.
+VENTRIX powers **Equity Wars Exchange (EWE)** — a multi-round startup competition designed around a simple loop:
 
-## 1. Project Identity
+**Build → Survive → Prove Value → Raise Capital → Invest → Compete**
 
-| Attribute | Value |
+The platform combines asymmetric team decision-making, role-based information, deterministic simulations, live judging, virtual equity markets, escrow-backed investment, real-time event control, and auditable final scoring in a single production-oriented system.
+
+---
+
+## Table of Contents
+
+- [What VENTRIX Is](#what-ventrix-is)
+- [Competition Model](#competition-model)
+- [Core Capabilities](#core-capabilities)
+- [System Architecture](#system-architecture)
+- [Round-by-Round Flow](#round-by-round-flow)
+- [Roles and Access Model](#roles-and-access-model)
+- [Financial and Concurrency Integrity](#financial-and-concurrency-integrity)
+- [Security Model](#security-model)
+- [Technology Stack](#technology-stack)
+- [Application Routes](#application-routes)
+- [Repository Structure](#repository-structure)
+- [Local Development](#local-development)
+- [Environment Variables](#environment-variables)
+- [Database Workflow](#database-workflow)
+- [Testing and Verification](#testing-and-verification)
+- [Production Operations](#production-operations)
+- [Documentation](#documentation)
+- [Engineering Principles](#engineering-principles)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+
+---
+
+## What VENTRIX Is
+
+VENTRIX is not a static hackathon portal or a form-based judging dashboard.
+
+It is an **event operating system** built to coordinate a live startup competition involving participants, judges, administrators, and spectators under synchronized rules and strict state transitions.
+
+At its core, VENTRIX manages:
+
+- team onboarding and role assignment;
+- asymmetric role-specific information;
+- deterministic startup survival simulations;
+- elimination and qualification;
+- startup submissions and valuation;
+- judge scoring;
+- live pitch sequencing;
+- virtual investment offers;
+- escrowed virtual currency;
+- equity allocation;
+- market freezes and settlement;
+- portfolio valuation;
+- final scoring;
+- public standings and awards;
+- administrative control and audit history.
+
+The system is designed for **50+ teams**, hundreds of participants, multiple judges and administrators, and high-concurrency event moments such as turn expiry, judging deadlines, pitch transitions, and investment settlement.
+
+> **Equity Credits (EC) are purely virtual competition units. They have no real-world monetary value and do not represent securities, legal ownership, or financial products.**
+
+---
+
+## Competition Model
+
+VENTRIX implements a three-round progressive competition.
+
+### Round 1 — The Founder's Gauntlet
+
+Teams enter an eight-turn startup survival simulation.
+
+Each team member receives role-specific information based on their assigned position:
+
+- CEO
+- CTO
+- CFO
+- CMO
+
+The team must combine incomplete information, make strategic decisions, and survive operational shocks.
+
+Key properties:
+
+- asymmetric "Fog of War" information;
+- deterministic but team-specific scenarios;
+- CEO decision lock;
+- teammate co-sign requirement;
+- server-authoritative timers;
+- automatic penalties for indecision;
+- live startup vitals;
+- bankruptcy / survival logic;
+- deterministic tie-breaking;
+- qualification into Round 2.
+
+Round 1 contributes **20 points** to the final competition score.
+
+### Round 2 — Build & Value
+
+Qualified teams develop and submit their startup proposition.
+
+VENTRIX captures:
+
+- startup profile;
+- prototype/demo URL;
+- pitch deck URL;
+- pre-money valuation;
+- offered equity;
+- minimum investment;
+- target investment;
+- judge-ready submission state.
+
+Judges evaluate submissions through a dedicated portal. The system validates score completeness and finalizes Round 2 rankings before teams are allowed to advance.
+
+Round 2 contributes **30 points**.
+
+### Round 3 — The Equity Arena
+
+Finalists enter a live pitch and investment arena.
+
+The platform coordinates:
+
+- deterministic pitch order;
+- pitch / Q&A / negotiation stages;
+- virtual wallets;
+- investor offers;
+- escrow reservation;
+- founder accept / reject authority;
+- equity availability;
+- automated expiry;
+- market freeze;
+- valuation multipliers;
+- portfolio valuation;
+- investor strategy scoring;
+- final standings and awards.
+
+Round 3 contributes the remaining **50 points**.
+
+---
+
+## Core Capabilities
+
+### Dynamic Round 1 Scenario Engine
+
+Round 1 scenarios are generated deterministically per team and per turn.
+
+The engine uses a versioned seed strategy so that:
+
+- teams do not all receive identical parameter values;
+- generated scenarios remain reproducible;
+- reruns are deterministic;
+- scenario instances are persisted;
+- existing scenarios are not silently rerolled;
+- no paid external AI API is required.
+
+The database remains the source of truth for generated scenarios.
+
+### Role-Asymmetric Information
+
+Participants do not receive a complete scenario payload.
+
+Role-specific RPCs expose only the information appropriate to the authenticated user. Sensitive resolution logic and teammates' private data are not returned to the browser.
+
+This makes Round 1 resistant to simple single-user copy-paste solving and forces teams to combine information across roles.
+
+### Event State Machine
+
+VENTRIX uses a strict server-authoritative competition state machine:
+
+```text
+LOBBY
+  ↓
+R1_ACTIVE
+  ↓
+R1_ELIMINATION_LOCKED
+  ↓
+R2_BUILD
+  ↓
+R2_JUDGING
+  ↓
+R3_ARENA_LIVE
+  ↓
+R3_MARKET_FROZEN
+  ↓
+RESULTS_PUBLISHED
+```
+
+Invalid transitions are rejected at the database layer.
+
+### Admin Control Tower
+
+The admin interface acts as the operational command center for the event.
+
+It consolidates:
+
+- phase controls;
+- Round 1 progress;
+- Round 2 readiness;
+- judging completion;
+- Round 3 initialization;
+- live pitch controls;
+- market status;
+- warnings;
+- irreversible action confirmation;
+- audit history;
+- event readiness.
+
+### Virtual Investment Engine
+
+Finalist teams receive virtual Equity Credits.
+
+Offers are handled through atomic PostgreSQL functions with explicit locking and invariant checks.
+
+The system prevents:
+
+- negative wallet balances;
+- double spending;
+- self-investment;
+- over-selling equity;
+- unauthorized settlement;
+- accepting expired offers;
+- trading outside the active negotiation window;
+- trading after market freeze.
+
+### Final Scoring and Awards
+
+VENTRIX computes a 100-point final competition score:
+
+| Component | Maximum |
+| --- | ---: |
+| Round 1 | 20 |
+| Round 2 | 30 |
+| Round 3 Pitch | 20 |
+| Investment Strategy | 20 |
+| Performance | 10 |
+| **Total** | **100** |
+
+The platform can also derive automated competition awards such as:
+
+- Champion;
+- Best Startup;
+- Master Investor;
+- Most Innovative;
+- Best Pitch.
+
+---
+
+## System Architecture
+
+VENTRIX uses a **modular monolith**.
+
+This keeps the deployment model simple while preserving clear domain boundaries.
+
+```mermaid
+flowchart TD
+    U[Participants / Judges / Admins / Spectators]
+    V[Next.js 16 App Router on Vercel]
+    A[Server Actions / Route Handlers]
+    S[Supabase Auth]
+    R[Supabase Realtime]
+    P[(PostgreSQL)]
+    F[SECURITY DEFINER RPCs]
+    L[Append-Only Audit / Ledger Data]
+
+    U --> V
+    V --> A
+    U --> S
+    V <--> R
+    A --> F
+    F --> P
+    P --> L
+```
+
+### Architectural Rules
+
+1. The browser is never trusted with authoritative financial or event state.
+2. PostgreSQL is the final source of truth.
+3. Critical mutations happen through database functions.
+4. Role checks are repeated at multiple layers.
+5. Realtime messages trigger reconciliation; they are not the authoritative database.
+6. Financial operations use exact numeric types rather than floating-point arithmetic.
+7. Competition transitions are explicit, forward-only, and auditable.
+
+For the full architecture, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Round-by-Round Flow
+
+### Round 1
+
+```text
+Team joins
+  ↓
+Role is claimed
+  ↓
+Admin initializes deterministic scenarios
+  ↓
+Admin starts turn
+  ↓
+Role-specific intelligence becomes visible
+  ↓
+CEO submits decision
+  ↓
+Teammate co-signs
+  ↓
+Server resolves turn
+  ↓
+Vitals change
+  ↓
+Next turn
+  ↓
+Round 1 finalization
+  ↓
+Qualified teams advance
+```
+
+### Round 2
+
+```text
+Qualified team submits startup
+  ↓
+Submission becomes READY
+  ↓
+Build window closes
+  ↓
+Judges score all eligible startups
+  ↓
+Coverage is verified
+  ↓
+Round 2 is finalized
+  ↓
+Finalists advance
+```
+
+### Round 3
+
+```text
+Wallets initialized
+  ↓
+Pitch order locked
+  ↓
+PITCH
+  ↓
+Q&A
+  ↓
+NEGOTIATE
+  ↓
+Offers placed / escrow reserved
+  ↓
+Founder accepts or rejects
+  ↓
+Equity and wallets settle atomically
+  ↓
+Next startup
+  ↓
+Market freeze
+  ↓
+Multipliers + judge scores
+  ↓
+Portfolio valuation
+  ↓
+Final results published
+```
+
+---
+
+## Roles and Access Model
+
+### System Roles
+
+- `PARTICIPANT`
+- `JUDGE`
+- `ADMIN`
+
+### Team Roles
+
+- `CEO`
+- `CTO`
+- `CFO`
+- `CMO`
+
+### Participant Access
+
+Participants enter through a passwordless team flow using Supabase Anonymous Auth.
+
+The platform supports:
+
+- creating a team;
+- joining with a team code;
+- atomic role claiming;
+- role recovery by admins;
+- team roster inspection;
+- preservation of historical event data.
+
+### Staff Access
+
+Staff accounts are separate from participant accounts.
+
+Admins can:
+
+- bootstrap the first administrator;
+- create judges and admins;
+- deactivate or reactivate staff;
+- reset temporary credentials;
+- change staff roles;
+- inspect staff access audit logs.
+
+The last active admin cannot be removed through normal operations.
+
+---
+
+## Financial and Concurrency Integrity
+
+VENTRIX treats the virtual investment subsystem as if it were a real financial ledger, even though Equity Credits have no monetary value.
+
+### Core Invariants
+
+- `available_ec >= 0`
+- `reserved_ec >= 0`
+- teams cannot invest in themselves;
+- startup equity cannot become negative;
+- accepted equity cannot exceed remaining supply;
+- funds must be reserved before settlement;
+- rejected, withdrawn, or expired offers refund escrow;
+- market freeze prevents further trading;
+- settlement is atomic;
+- ledger history is append-oriented;
+- finalization functions are idempotent.
+
+### Concurrency
+
+Critical operations use PostgreSQL row locking and transaction semantics.
+
+Examples include:
+
+- simultaneous investment offers;
+- multiple accept attempts against limited equity;
+- concurrent admin transitions;
+- duplicate finalization requests;
+- simultaneous team-role claiming.
+
+The database, not the UI, decides which request wins.
+
+---
+
+## Security Model
+
+VENTRIX applies defense in depth.
+
+### Trust Boundaries
+
+| Layer | Trust |
 | --- | --- |
-| **Platform / Software Brand** | VENTRIX |
-| **Competition Name** | Equity Wars |
-| **Event Specification** | Equity Wars Exchange (EWE) |
-| **Application Identifier** | `equity-wars` |
-| **Repository Name** | `equity-wars-exchange` |
-| **Initial Version** | `1.0.0` |
-| **PRD Version** | `v1.0 (50+ Team Online Scale)` |
-| **Organiser** | Innovation & Innovative Council |
-| **Status** | Phase 1 — Project Initialization & Engineering Foundation (Documentation Complete; Implementation Not Started) |
+| Browser | Untrusted |
+| Next.js server | Trusted application boundary |
+| Supabase Auth | Trusted identity provider |
+| PostgreSQL RLS | Authoritative authorization |
+| SECURITY DEFINER RPCs | Authoritative mutation layer |
+| Service-role key | Highly privileged server-only secret |
 
-## 2. Competition Overview
+### Security Controls
 
-VENTRIX digitizes the Equity Wars core loop—*Build a Solution -> Present Its Value -> Attract Investment -> Make Smart Investments*—across a three-round progressive elimination funnel for **50+ teams (200–250+ participants)**, **6–10 judges**, **3–5 administrators**, and **spectators** (**300+ concurrent WebSocket connections**):
+- strict server/client environment separation;
+- Zod validation;
+- Supabase Auth;
+- Row-Level Security;
+- deny-by-default table access;
+- role-gated routes;
+- server-side authorization;
+- hardened `SECURITY DEFINER` functions;
+- explicit `search_path`;
+- revoked unsafe function execution;
+- append-oriented financial audit history;
+- rate/concurrency-safe database operations;
+- server-authoritative timers;
+- sensitive log sanitization;
+- no service-role key in browser bundles.
 
-1. **Round 1 — The Genesis (*The Founder's Gauntlet*)**: 50+ teams enter an 8-turn, zero-manual-judging, asymmetric-role ("Fog of War") startup survival simulation. Weak teams go bankrupt live; the Top 12 surviving teams (`r1_advance_limit`) advance. (20 Points)
-2. **Round 2 — The Build & Value**: Top 12 teams build MVPs/prototypes, declare pre-money valuations and equity pools (`1%–49%`), and are scored digitally by judges. The Top 8–10 teams (`r2_advance_limit`, default 10) advance. (30 Points)
-3. **Round 3 — The Equity Arena**: Finalists pitch live on a globally synced timer (`4:00 / 2:00 / 1:00`), negotiate equity, and invest virtual **Equity Credits (EC)** (zero real-world monetary value) using an atomic escrow engine, followed by judge-assigned valuation multipliers (`2.0x`, `1.5x`, `1.0x`, `0.75x`). (50 Points)
+See [SECURITY.md](SECURITY.md) and [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
 
-## 3. Architecture Overview
+---
 
-VENTRIX uses a **modular monolithic architecture** deployed on **Vercel** and **Supabase**:
+## Technology Stack
 
-- **Frontend**: Next.js 16 (App Router, strict TypeScript), Tailwind CSS, shadcn/ui, Zustand, Recharts.
-- **Backend & Data**: Supabase (PostgreSQL 16, Supabase Auth, `SECURITY DEFINER` / atomic PostgreSQL RPC functions, Supavisor transaction pooling on port 6543, and Supabase Realtime Broadcast).
-- **Live Pitch Stage**: External Discord Stage / Google Meet link embedded in the Arena header (or LiveKit Cloud).
-- **Backups & Exports**: Admin CSV Export API and Scheduled Google Sheets Sync.
+### Frontend
 
-## 4. Documentation Index
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- shadcn
+- Base UI
+- Zustand
+- Recharts
+- Lucide
 
-| Document | Purpose |
+### Backend
+
+- Next.js Server Actions / Route Handlers
+- Supabase Auth
+- Supabase Realtime
+- PostgreSQL
+- PostgreSQL RPC functions
+- Row-Level Security
+
+### Validation and Quality
+
+- Zod
+- ESLint
+- Prettier
+- Vitest
+- Testing Library
+- Playwright
+
+### Infrastructure
+
+- Vercel
+- Supabase
+- Supabase local development stack
+- Supavisor-compatible database architecture
+
+---
+
+## Application Routes
+
+Representative routes include:
+
+| Route | Purpose |
 | --- | --- |
-| [AGENTS.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/AGENTS.md) | Persistent repository-level engineering instructions for coding agents |
-| [docs/PRODUCT_REQUIREMENTS.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/PRODUCT_REQUIREMENTS.md) | Structured, source-traceable requirements extracted from `Equity_Wars_Exchange_PRD.pdf` |
-| [docs/ARCHITECTURE.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/ARCHITECTURE.md) | System architecture, module boundaries, concurrency model, and Mermaid diagrams |
-| [docs/ENGINEERING_STANDARDS.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/ENGINEERING_STANDARDS.md) | TypeScript, validation, database, error handling, and workflow standards |
-| [docs/IMPLEMENTATION_ROADMAP.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/IMPLEMENTATION_ROADMAP.md) | 18 dependency-aware implementation phases with measurable acceptance gates |
-| [docs/SECURITY_MODEL.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/SECURITY_MODEL.md) | Trust boundaries, RBAC, RLS, `SECURITY DEFINER` hardening, and financial invariants |
-| [docs/OPEN_QUESTIONS.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/OPEN_QUESTIONS.md) | Requirements gaps, ambiguities, contradictions, and proposed resolutions awaiting approval |
-| [docs/TESTING_STRATEGY.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/TESTING_STRATEGY.md) | Unit, integration, database, security, E2E, concurrency, load, and recovery testing |
-| [docs/DECISION_LOG.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/DECISION_LOG.md) | Architectural and engineering decisions with rationale and approval status |
-| [docs/REQUIREMENTS_TRACEABILITY.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/REQUIREMENTS_TRACEABILITY.md) | End-to-end mapping from PRD sections to requirement IDs, phases, and verification |
+| `/join` | Participant team creation / join |
+| `/login` | Staff login |
+| `/setup/bootstrap-admin` | First-admin bootstrap |
+| `/team` | Participant workspace |
+| `/team/gauntlet` | Round 1 simulation |
+| `/team/build` | Round 2 startup submission |
+| `/team/arena` | Round 3 investment arena |
+| `/judge/round-2` | Round 2 judging |
+| `/judge/round-3` | Round 3 judging |
+| `/admin` | Admin Control Tower |
+| `/admin/staff` | Staff management |
+| `/admin/teams` | Team management |
+| `/leaderboard` | Final standings and awards |
+| `/api/health` | Operational health probe |
 
-## 5. Local Development Setup
+Some routes are phase-gated and may intentionally reject access outside their valid competition stage.
+
+---
+
+## Repository Structure
+
+```text
+VENTRIX/
+├── docs/                  # Product, architecture, security, testing, ops docs
+├── public/                # Static assets
+├── src/
+│   ├── app/               # Next.js App Router routes
+│   ├── components/        # Shared and VENTRIX UI primitives
+│   ├── config/            # Application configuration
+│   ├── hooks/             # Shared hooks
+│   ├── lib/               # Core utilities and platform adapters
+│   ├── modules/           # Domain modules
+│   ├── stores/            # Client state
+│   ├── test/              # Frontend/unit tests
+│   ├── types/             # Shared/generated TypeScript types
+│   └── proxy.ts           # Session/auth request boundary
+├── supabase/
+│   ├── migrations/        # Version-controlled schema + RPC evolution
+│   ├── tests/             # SQL verification suites
+│   └── config.toml        # Local Supabase configuration
+├── .env.example
+├── AGENTS.md
+├── package.json
+├── playwright.config.ts
+├── vitest.config.ts
+└── tsconfig.json
+```
+
+---
+
+## Local Development
 
 ### Prerequisites
 
-- Node.js `v24.x` (tested on `v24.14.0`)
-- npm `11.x` (tested on `11.9.0`)
+Recommended environment:
 
-### Installation & Environment
+- Node.js 24.x
+- npm 11.x
+- Docker Desktop or compatible Docker runtime for local Supabase
+- Supabase CLI
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env.local` and populate public and server-only Supabase values when provisioning begins in Phase 3+:
-   ```bash
-   cp .env.example .env.local
-   ```
-3. Start the local development server:
-   ```bash
-   npm run dev
-   ```
+### Installation
 
-### Available npm Scripts
+```bash
+git clone https://github.com/DIVYANK-BHARDWAJ/VENTRIX.git
+cd VENTRIX
+npm install
+```
 
-| Script | Purpose |
+Copy the environment contract:
+
+```bash
+cp .env.example .env.local
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Start the application:
+
+```bash
+npm run dev
+```
+
+The local app is normally available at:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## Environment Variables
+
+VENTRIX intentionally separates public values from server-only secrets.
+
+| Variable | Exposure | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_NAME` | Public | Application name |
+| `NEXT_PUBLIC_APP_URL` | Public | Canonical app URL |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Supabase anonymous/publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server only** | Privileged administrative Supabase access |
+| `DATABASE_URL` | Server only / optional | Pooler/database connection |
+| `VENTRIX_BOOTSTRAP_ADMIN_SECRET` | **Server only** | One-time initial admin bootstrap secret |
+
+Never expose `SUPABASE_SERVICE_ROLE_KEY` or `VENTRIX_BOOTSTRAP_ADMIN_SECRET` to client-side code.
+
+---
+
+## Database Workflow
+
+Start local Supabase:
+
+```bash
+npm run db:start
+```
+
+Reset and reapply migrations:
+
+```bash
+npm run db:reset
+```
+
+Generate TypeScript database types:
+
+```bash
+npm run db:types
+```
+
+Stop Supabase:
+
+```bash
+npm run db:stop
+```
+
+The migration history currently covers the full competition lifecycle, including:
+
+- schema foundation;
+- auth and RLS;
+- team onboarding;
+- event state machine;
+- Round 1 simulation and finalization;
+- Round 2 submissions and judging;
+- Round 2 finalization;
+- Round 3 trading;
+- live arena controls;
+- final scoring and awards;
+- security hardening;
+- production readiness;
+- dynamic scenarios;
+- staff provisioning;
+- anonymous participant onboarding;
+- self-service team creation;
+- advanced Round 1 case simulation and balancing.
+
+---
+
+## Testing and Verification
+
+### npm Commands
+
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Next.js development server |
-| `npm run build` | Build production bundle |
-| `npm run start` | Start production server |
-| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
-| `npm run lint` | Run ESLint across the repository |
-| `npm run test` | Run Vitest in watch mode |
-| `npm run test:run` | Execute Vitest unit/component tests once |
-| `npm run test:coverage` | Run Vitest with v8 coverage report |
-| `npm run test:e2e` | Run Playwright end-to-end tests |
-| `npm run format` | Format source files with Prettier |
-| `npm run format:check` | Verify Prettier formatting |
-| `npm run db:start` | Start local Supabase stack (requires Docker) |
-| `npm run db:stop` | Stop local Supabase stack |
-| `npm run db:reset` | Reset local DB and apply all migrations |
-| `npm run db:types` | Generate TypeScript types from local DB |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Run production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Strict TypeScript validation |
+| `npm run test` | Vitest watch mode |
+| `npm run test:run` | One-shot Vitest run |
+| `npm run test:coverage` | Coverage run |
+| `npm run test:e2e` | Playwright E2E |
+| `npm run format` | Apply Prettier |
+| `npm run format:check` | Verify formatting |
+| `npm run db:start` | Start local Supabase |
+| `npm run db:stop` | Stop local Supabase |
+| `npm run db:reset` | Rebuild local database |
+| `npm run db:types` | Generate DB types |
 
-## 6. Current Status
+### Verification Philosophy
 
-- **Phase 1 (EWE-001R1)**: Foundation documentation complete.
-- **Phase 2 (EWE-002)**: Application scaffolding, modular monolith boundaries, shadcn/ui foundation, strict TypeScript, Prettier, Vitest, and Playwright configuration complete.
-- **Phase 3 (EWE-003 / EWE-003R1)**: Local Supabase stack verified (`PostgreSQL 17.11`), initial schema migration (`20261211025600_initial_schema.sql`) applied cleanly via `npm run db:reset`, all 26 live SQL invariant tests passed (`supabase/tests/schema_verification.sql`), and `src/types/database.generated.ts` generated via `npm run db:types`.
-- **Phase 4 (EWE-004 / EWE-004R1)**: Supabase browser/server/admin client boundaries, Zod env validation, Next.js 16 `src/proxy.ts` session refresh, `20261212002000_auth_and_rls.sql` (profile trigger + deny-by-default RLS on all 10 tables), server auth guards, `/login` + guarded `/team`, `/judge`, `/admin` placeholders, live Auth/JWT & 18-case RLS verification (`supabase/tests/rls_verification.sql`), repeatability `db:reset`, and regenerated `src/types/database.generated.ts` all verified.
-- **Phase 5 (EWE-005)**: Hardened `SECURITY DEFINER` onboarding RPCs (`get_team_role_availability`, `join_team_and_claim_role`), `/team/onboarding` & `/team` participant shell (`ParticipantShell`, `TeamOverview`, `logoutAction`), live 17-case SQL onboarding tests, simultaneous concurrency race test (`1` winner / `1` `ROLE_ALREADY_CLAIMED`), and component/unit tests all verified.
-- **Phase 6 (EWE-006)**: Global Event State Machine (`20261212005500_event_state_machine.sql`) with `event_state_transitions` audit table, `get_event_snapshot`, `transition_event_phase`, `set_r1_turn_state`, `set_pitch_state`, `/admin` `EventControlCard`, `/team` & `/judge` live phase labels, 26-case SQL verification, and Admin transition race test (`1` winner / `1` `INVALID_TRANSITION` / `1` audit row) all verified.
-- **Phase 7 (EWE-007 / EWE-007R1)**: Round 1 Simulation Engine (`20261212010500_round_one_engine.sql`) with 8-turn deterministic scenarios, `get_my_turn_view`, `get_r1_team_vitals`, `submit_r1_decision`, `cosign_r1_decision`, `resolve_r1_turn`, `get_r1_turn_debrief`, `/team/gauntlet` role-asymmetric UI, 30-case SQL verification, 11-case Turn 8 tie-break suite, concurrency race tests, and 50-team simulation all verified.
-- **Phase 8 (EWE-008)**: Round 1 Elimination, Survival Valuation & Qualification (`20261212012000_round_one_finalization.sql`) with `r1_finalizations` audit table, `finalize_round_one()` (set-based `VR1`, timing tie-break, dynamic `LEAST(r1_advance_limit, survivors)`, `10–20` / `15.00` normalization), `get_r1_results()`, R2 transition guard, dynamic `RoundOneLeaderboard`, 35-case SQL suite, and 8/20/50/80/250-team scale benchmarks all verified.
-- **Next Phase**: `EWE-009` — Round 2 Startup Submission & Valuation.
+VENTRIX tests more than UI rendering.
 
+The verification suite includes:
 
-## Admin Control Tower (EWE-013)
+- component tests;
+- schema constraints;
+- RLS enforcement;
+- RPC authorization;
+- concurrency races;
+- role isolation;
+- event transition guards;
+- dynamic scenario determinism;
+- scoring correctness;
+- financial invariants;
+- load simulations;
+- full competition rehearsals;
+- realtime convergence and recovery.
 
-- **Unified Command Surface (`/admin`)**: [AdminControlTower](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/modules/admin/components/admin-control-tower.tsx) unifies Global Phase Control, Round 1, Round 2 Submissions, Judging Progress, Round 3 Initialization, Live Arena Controls, Market Freeze & Reconciliation, Operational Warnings, Action Availability Matrix, and Audit Timeline.
-- **Single-Call Snapshot**: `get_admin_control_tower_snapshot()` (`ADMIN`-only `SECURITY DEFINER`) aggregates all competition counts and audit events in one PostgreSQL pass without N+1 queries.
-- **Downstream Scope**: `RESULTS_PUBLISHED` (final portfolio valuation, judge multiplier, investment strategy score, grand total scoring, and awards) remains disabled until **EWE-014**.
+The project has dedicated SQL verification suites under `supabase/tests/` and higher-level simulation/rehearsal tooling documented in [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
+---
 
-## Final Scoring, Leaderboard & Awards (EWE-014)
+## Production Operations
 
-- **100-Point Grand Total**: `Round 1 (0–20) + Round 2 (0–30) + Round 3 Pitch (0–20) + Investment Strategy (0–20: 0–12 Judge Dossier + 0–8 Portfolio Bonus) + Performance (0–10)`.
-- **Portfolio Valuation & Normalization**: `Available EC + SUM(Accepted Investment EC * Target Startup Multiplier)` (`2.0x / 1.5x / 1.0x / 0.75x`), with `4.00 / 8.00` equality midpoint (`OQ-006` / `DEC-008`).
-- **Routes**: `/judge/round-3` (Round 3 Judge Portal) and `/leaderboard` (Final Standings & 5 Automated Awards, gated on `RESULTS_PUBLISHED`).
+VENTRIX includes operational tooling intended for live-event reliability.
 
+### Health Check
 
-## Production Deployment & Event Rehearsal (EWE-017)
+```http
+GET /api/health
+```
 
-- **Health Endpoint**: `GET /api/health` ([route.ts](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/src/app/api/health/route.ts)) reports safe operational status (`ok`/`degraded`, `commitSha`, `dbReachable`, `serverTimestamp`) with `Cache-Control: no-store`.
-- **Operations Documentation**: [PRODUCTION_RUNBOOK.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/PRODUCTION_RUNBOOK.md) and [EVENT_DAY_CHECKLIST.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/EVENT_DAY_CHECKLIST.md).
-- **Pre-Event Readiness & Provisioning**: `admin_provision_teams(p_teams)` and `get_pre_event_readiness()` (`20261213050000_production_readiness_and_provisioning.sql`).
+The endpoint exposes safe operational information such as:
 
+- application status;
+- database reachability;
+- server timestamp;
+- deployed commit identifier.
 
-## Dynamic Round 1 Team-Specific Scenario Engine (EWE-018)
+### Pre-Event Readiness
 
-- **Version & Seed**: `R1_DYNAMIC_V1` seeded deterministically via `md5('R1_DYNAMIC_V1:' || team_id || ':' || turn_number)` inside PostgreSQL (`_generate_r1_team_scenario_payload`), requiring zero external/paid APIs.
-- **Persistence & Immutability**: `public.r1_team_scenarios` (`UNIQUE(team_id, turn_number)`) stores each team's 8 resolved scenarios; `initialize_round_one_team_scenarios()` (`ADMIN`-only, `LOBBY`-only, idempotent) generates missing instances without rerolling existing teams.
-- **Readiness Gate**: `get_pre_event_readiness()` requires `8/8` dynamic scenarios for every `ACTIVE_R1` team.
+Before competition start, operators should verify:
 
+- required staff exists;
+- teams are provisioned;
+- participant rosters are complete;
+- dynamic Round 1 scenarios are initialized;
+- required environment variables are configured;
+- database migrations are current;
+- health endpoint is green;
+- event state is correct.
 
-## VENTRIX Design System & UI Architecture (EWE-019)
+See:
 
-- **Design System Spec**: See [docs/DESIGN_SYSTEM.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/DESIGN_SYSTEM.md).
-- **Primitives**: `src/components/ventrix/index.tsx` and `src/components/ventrix/shell.tsx` implement the dark-first graphite financial/broadcast terminal UI (`Inter` + `JetBrains Mono`, `.tabular-financial`, semantic status pills, live badges, timers, and progress bars) using 100% free/open-source packages.
+- [docs/PRODUCTION_RUNBOOK.md](docs/PRODUCTION_RUNBOOK.md)
+- [docs/EVENT_DAY_CHECKLIST.md](docs/EVENT_DAY_CHECKLIST.md)
 
+### Recovery Model
 
-## Staff Provisioning & First-Admin Bootstrap (EWE-020)
+Production recovery favors:
 
-- **Bootstrap Route**: `/setup/bootstrap-admin` provisions the initial `ADMIN` when `admin_count = 0` using server-only `VENTRIX_BOOTSTRAP_ADMIN_SECRET` and `bootstrap_claim_first_admin()`.
-- **Staff Console**: `/admin/staff` (linked from `/admin` **Staff & Access**) lets authenticated `ADMIN` users create `ADMIN`/`JUDGE` accounts, manage roles, deactivate/reactivate access non-destructively, and reset temporary credentials. See [docs/STAFF_ACCESS_MANAGEMENT.md](file:///C:/Users/DIVYANK%20BHARDWAJ/Desktop/Projects/VENTRIX/VENTRIX/docs/STAFF_ACCESS_MANAGEMENT.md).
-- **Participant Entry (`/join`) & Team Management (`/admin/teams`)**: Participants join passwordlessly via Supabase Anonymous Auth (`Team Code + Display Name + Role`), completely separated from Staff Login (`/login`). Admins provision teams and recover lost participant seats in `/admin/teams`.
-- **Self-Service Team Creation (`/join`, EWE-020R3)**: Participants can choose **Create Team** (Team Name + Display Name → server-generated `EQT-XXXXXX` code, creator auto-assigned `CEO`) or **Join Team** (Team Code + Display Name + `CTO`/`CFO`/`CMO`).
+- idempotent database operations;
+- authoritative snapshot reconciliation;
+- controlled market freeze;
+- explicit rollback planning;
+- pre-migration backups;
+- avoiding unsafe reverse migrations during a live event.
+
+---
+
+## Documentation
+
+VENTRIX maintains extensive engineering documentation.
+
+| Document | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Repository-level engineering instructions |
+| [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | Product requirements |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture |
+| [docs/ENGINEERING_STANDARDS.md](docs/ENGINEERING_STANDARDS.md) | Engineering standards |
+| [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | Implementation roadmap |
+| [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | Security and financial integrity |
+| [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Testing strategy |
+| [docs/PRODUCTION_RUNBOOK.md](docs/PRODUCTION_RUNBOOK.md) | Production operations |
+| [docs/EVENT_DAY_CHECKLIST.md](docs/EVENT_DAY_CHECKLIST.md) | Event-day checklist |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | VENTRIX design system |
+| [docs/STAFF_ACCESS_MANAGEMENT.md](docs/STAFF_ACCESS_MANAGEMENT.md) | Staff and participant access |
+| [docs/R1_CASE_SIMULATION_MODEL.md](docs/R1_CASE_SIMULATION_MODEL.md) | Round 1 simulation model |
+| [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Requirements traceability |
+| [docs/DECISION_LOG.md](docs/DECISION_LOG.md) | Architectural decision log |
+| [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Tracked unresolved questions |
+
+---
+
+## Engineering Principles
+
+VENTRIX is built around a few non-negotiable principles.
+
+### 1. Database Authority
+
+Critical competition and financial state must remain authoritative in PostgreSQL.
+
+### 2. Determinism
+
+A competition engine should be reproducible, testable, and explainable.
+
+### 3. Defense in Depth
+
+No single UI, middleware, API, RPC, or RLS layer should be the only line of defense.
+
+### 4. Atomicity Over Optimism
+
+Concurrency-sensitive actions must be correct even when requests arrive simultaneously.
+
+### 5. Auditability
+
+Administrators should be able to explain why a state changed and which operation caused it.
+
+### 6. Event Resilience
+
+A network interruption should not silently corrupt competition state.
+
+### 7. Fairness by Construction
+
+Rules, timers, qualification, tie-breaking, and settlement should be encoded consistently rather than decided manually during the event.
+
+---
+
+## Contributing
+
+VENTRIX is currently maintained as a controlled project.
+
+Before contributing:
+
+1. read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md);
+2. review [AGENTS.md](AGENTS.md);
+3. follow the existing architecture and module boundaries;
+4. preserve database invariants;
+5. add tests for behavior changes;
+6. never commit credentials or production secrets;
+7. do not weaken RLS or RPC authorization to make a feature "work";
+8. do not modify scoring or financial behavior without corresponding documentation and verification updates.
+
+For substantial architectural changes, update the relevant decision and architecture documentation in the same pull request.
+
+---
+
+## Security
+
+Do **not** disclose security vulnerabilities in a public issue.
+
+Read [SECURITY.md](SECURITY.md) for:
+
+- supported versions;
+- private disclosure process;
+- vulnerability severity expectations;
+- sensitive areas;
+- safe testing boundaries;
+- credential exposure procedure.
+
+---
+
+## License
+
+VENTRIX is **not released under an open-source license**.
+
+The repository is distributed under the terms in [LICENSE](LICENSE). Unless you have explicit written permission from the copyright holder, you may not copy, redistribute, sell, sublicense, repackage, deploy as a competing hosted service, or create a substantially equivalent commercial product from this codebase.
+
+Third-party dependencies remain subject to their own licenses.
+
+---
+
+## Maintainer
+
+**Divyank Bhardwaj**  
+GitHub: [@DIVYANK-BHARDWAJ](https://github.com/DIVYANK-BHARDWAJ)
+
+---
+
+<p align="center">
+  <strong>VENTRIX</strong><br/>
+  Build. Survive. Invest. Dominate.
+</p>
