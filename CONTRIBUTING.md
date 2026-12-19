@@ -264,3 +264,51 @@ VENTRIX is source-available and is not distributed under an open-source license.
 All contributors must follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 The project may reject or close contributions that are unsafe, out of scope, insufficiently tested, inconsistent with the architecture, or incompatible with event fairness.
+
+
+## Change Risk Classification
+
+Classify substantial changes before review:
+
+| Class | Examples | Minimum expectation |
+| --- | --- | --- |
+| Low | Copy, styling, non-sensitive UI | lint/typecheck + focused tests |
+| Medium | New route, participant workflow, read model | unit/integration coverage + authorization review |
+| High | RLS, SECURITY DEFINER RPC, auth, event transitions, scoring, qualification | database verification + regression tests + architecture/security review |
+| Critical | Wallets, escrow, settlement, market freeze, final result computation | invariant analysis + concurrency/idempotency testing + maintainer approval |
+
+When uncertain, use the higher class.
+
+## Pull Request Evidence
+
+A strong pull request should answer:
+
+- What behavior changed?
+- Why is the change necessary?
+- Which trust boundary or domain module is affected?
+- Which invariants must remain true?
+- Which tests prove the change?
+- Are migrations backward-compatible with the current deployment?
+- Is rollback safe?
+- Does documentation need to change?
+- Does the change alter competition rules, scoring, qualification, or participant-visible fairness?
+
+Screenshots are useful for visual work, but screenshots are not evidence of authorization, concurrency, migration, or scoring correctness.
+
+## Database and Migration Rules
+
+Never rewrite an already-applied production migration to change history. Add a new migration.
+
+Security-sensitive database functions should:
+
+1. derive caller identity from the authenticated session;
+2. validate role and phase server-side;
+3. use explicit locking where concurrent writes can violate invariants;
+4. use exact numeric types for financial-style state;
+5. revoke unsafe default execution privileges;
+6. use hardened search paths;
+7. remain idempotent where retries are expected.
+
+## Definition of Done
+
+A change is complete only when code, tests, migrations, generated types, and documentation agree with one another. "Works locally" is not sufficient for changes that affect event integrity.
