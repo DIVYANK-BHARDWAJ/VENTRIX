@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose a VENTRIX capability or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user or operator problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: integrity
+    attributes:
+      label: Competition integrity impact
+      description: Does this affect fairness, timing, scoring, qualification, hidden information, judging, or market behavior?
+  - type: textarea
+    id: security
+    attributes:
+      label: Security / authorization impact
+      description: Does this introduce new privileged actions, sensitive data, trust boundaries, or external services?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
