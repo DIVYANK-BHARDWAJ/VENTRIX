@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible VENTRIX defect
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not disclose security vulnerabilities here. Use SECURITY.md for private reporting.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Affected role
+      options:
+        - Participant
+        - Judge
+        - Admin
+        - Spectator
+        - Operator / deployment
+        - Unknown
+  - type: input
+    id: phase
+    attributes:
+      label: Event phase
+      placeholder: LOBBY / R1_ACTIVE / R2_BUILD / R3_ARENA_LIVE / etc.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, Node version, local/production, relevant deployment details.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or evidence
+      description: Remove secrets, tokens, personal data, and unreleased competition information.

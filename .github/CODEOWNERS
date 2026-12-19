@@ -1,0 +1,12 @@
+# Repository-wide default owner
+* @DIVYANK-BHARDWAJ
+
+# Security- and integrity-sensitive surfaces
+/supabase/ @DIVYANK-BHARDWAJ
+/src/lib/supabase/ @DIVYANK-BHARDWAJ
+/src/modules/auth/ @DIVYANK-BHARDWAJ
+/src/modules/staff/ @DIVYANK-BHARDWAJ
+/src/modules/realtime/ @DIVYANK-BHARDWAJ
+/docs/SECURITY_MODEL.md @DIVYANK-BHARDWAJ
+/SECURITY.md @DIVYANK-BHARDWAJ
+/LICENSE @DIVYANK-BHARDWAJ

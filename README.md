@@ -36,6 +36,35 @@ The platform combines asymmetric team decision-making, role-based information, d
 
 ---
 
+## Why VENTRIX Exists
+
+Most hackathon and innovation-event platforms stop at registration, submissions, judging, and a leaderboard. VENTRIX is designed for a harder problem: **running a multi-round competition whose rules are stateful, adversarial, time-bound, role-sensitive, and financially simulated**.
+
+VENTRIX therefore treats event operations as a distributed-systems and integrity problem:
+
+- participants may reconnect, refresh, race requests, or inspect client state;
+- judges must remain isolated from market hype and hidden data;
+- admins need deterministic controls rather than ad-hoc manual overrides;
+- scoring must be reproducible and auditable;
+- simulated money and equity must obey ledger-grade invariants;
+- Round 1 information must remain role-asymmetric and non-trivial to solve by a single participant or single LLM prompt;
+- live-event recovery must converge back to authoritative state after transient network failures.
+
+The result is closer to a **competition operating system** than a conventional hackathon dashboard.
+
+### Design Goals
+
+| Goal | How VENTRIX addresses it |
+| --- | --- |
+| Fairness | Server-authoritative phases, role isolation, deterministic scenarios, explicit qualification |
+| Integrity | PostgreSQL constraints, RLS, hardened RPCs, atomic settlement, append-oriented audit data |
+| Resilience | Reconciliation after realtime events, idempotent finalization, server-clock anchoring |
+| Operability | Admin Control Tower, readiness checks, health endpoint, event-day runbook |
+| Auditability | Persisted scenario instances, transition history, score finalization, ledger records |
+| Extensibility | Modular monolith with explicit domain modules and versioned database migrations |
+
+---
+
 ## What VENTRIX Is
 
 VENTRIX is not a static hackathon portal or a form-based judging dashboard.
@@ -581,6 +610,24 @@ VENTRIX/
 
 ---
 
+## Repository Health Contract
+
+A change should not be considered ready merely because the UI renders. For repository-level quality, contributors should preserve the following contract:
+
+```bash
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:run
+npm run build
+```
+
+Changes that touch event-state transitions, authorization, scoring, qualification, scenario generation, wallets, offers, settlement, or finalization should additionally exercise the relevant SQL/database verification and end-to-end flows described in [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
+
+Pull requests are expected to explain **which invariants changed, which did not, and how that was verified**.
+
+---
+
 ## Local Development
 
 ### Prerequisites
@@ -810,6 +857,21 @@ VENTRIX maintains extensive engineering documentation.
 
 ---
 
+## Non-Goals
+
+VENTRIX is deliberately **not** intended to be:
+
+- a real securities exchange, brokerage, trading venue, or financial-advice platform;
+- a system for custody, transfer, or settlement of real money;
+- a generic no-code hackathon builder;
+- a client-authoritative realtime game;
+- a substitute for institutional identity, payment, legal, or compliance systems;
+- proof that AI-assisted cheating is impossible.
+
+Equity Credits, valuations, cap-table effects, and investments inside VENTRIX are **competition mechanics only** and have no real-world monetary or ownership effect.
+
+---
+
 ## Engineering Principles
 
 VENTRIX is built around a few non-negotiable principles.
@@ -841,6 +903,20 @@ A network interruption should not silently corrupt competition state.
 ### 7. Fairness by Construction
 
 Rules, timers, qualification, tie-breaking, and settlement should be encoded consistently rather than decided manually during the event.
+
+---
+
+## Repository Governance
+
+VENTRIX uses a maintainer-led governance model. Architectural authority, security-sensitive changes, release decisions, competition-rule changes, and licensing decisions remain with the repository maintainer.
+
+Before opening a substantial change, read:
+
+- [GOVERNANCE.md](GOVERNANCE.md) — decision rights, change classes, review expectations, and release authority;
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development and pull-request workflow;
+- [SECURITY.md](SECURITY.md) — vulnerability reporting and safe-research boundaries;
+- [SUPPORT.md](SUPPORT.md) — where to ask usage questions and what information to provide;
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — collaboration and event-integrity expectations.
 
 ---
 

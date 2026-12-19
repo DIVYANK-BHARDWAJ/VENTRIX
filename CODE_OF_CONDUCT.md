@@ -107,3 +107,24 @@ This Code of Conduct applies to:
 This policy is project-specific and informed by common open-source community governance practices, but it is intentionally adapted for VENTRIX's security-sensitive, competition-oriented environment.
 
 By participating in VENTRIX project spaces, you agree to follow this Code of Conduct.
+
+
+## AI-Assisted Contributions
+
+AI-assisted work is welcome when it improves productivity, but contributors remain fully responsible for what they submit.
+
+Do not use an AI system as a substitute for verification. In particular:
+
+- never paste production secrets, participant private data, unreleased event material, vulnerability details, or privileged credentials into an external AI service unless explicitly authorized;
+- verify generated migrations, authorization logic, scoring code, and financial invariants manually;
+- disclose material AI-generated changes when doing so helps reviewers evaluate provenance or risk;
+- do not fabricate test results, benchmark claims, security guarantees, citations, or implementation status;
+- do not submit generated code that you do not understand well enough to maintain.
+
+The standard for acceptance is the correctness of the contribution, not whether it was written manually or with assistance.
+
+## Maintainer Responsibilities
+
+Maintainers are expected to apply this Code of Conduct consistently and in good faith. Enforcement decisions should consider severity, intent, recurrence, security impact, event-integrity impact, and the need to protect participants.
+
+No contributor is entitled to repository access, merge rights, event access, or continued participation solely because they have previously contributed.

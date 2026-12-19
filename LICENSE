@@ -114,3 +114,26 @@ waived or restricted under applicable law.
 
 For licensing inquiries, contact the repository owner through the official
 GitHub profile associated with this repository.
+
+
+12. NOTICE OF SOURCE AVAILABILITY
+
+Public visibility of this repository does not grant permission beyond Section 2.
+Forking, cloning, caching, indexing, mirroring, or otherwise obtaining a copy of
+the Software does not convert the Software into open-source software and does
+not waive any restriction in this license.
+
+13. COMPETITION MATERIALS
+
+Unless expressly stated otherwise, event scenarios, hidden role information,
+resolution logic, score models, qualification rules, admin workflows, and other
+competition-specific materials included with the Software are protected
+materials governed by this license. Public repository access does not authorize
+their reuse in another commercial or substantially equivalent event platform.
+
+14. NO PATENT OR TRADEMARK LICENSE
+
+Except for the copyright permissions expressly stated in this license, no
+license is granted by implication, estoppel, or otherwise to patents,
+trademarks, service marks, trade dress, logos, or branding associated with
+VENTRIX or its maintainer.

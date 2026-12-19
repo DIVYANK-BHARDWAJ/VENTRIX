@@ -147,6 +147,20 @@ If you discover a real secret in the repository, deployment output, logs, screen
 
 The maintainer should rotate the credential even if the file is later deleted because Git history, caches, logs, or mirrors may retain it.
 
+## Security Response Lifecycle
+
+When a report is accepted, the normal response lifecycle is:
+
+1. **Triage** — confirm scope, affected surface, exploit prerequisites, and whether production is exposed.
+2. **Containment** — freeze or disable a vulnerable path when necessary to protect an active event.
+3. **Remediation** — fix the root cause, including database policy/function changes where appropriate.
+4. **Verification** — reproduce the original issue against the patched implementation and add regression coverage.
+5. **Credential rotation** — rotate any secret that may have been exposed; deletion from Git history alone is not sufficient.
+6. **Deployment** — apply migrations and application changes using the production runbook.
+7. **Post-incident review** — document contributing factors, detection gaps, and preventive controls for material incidents.
+
+A fix is not considered complete merely because the vulnerable UI path is hidden. Authorization and integrity defects must be closed at the authoritative layer.
+
 ## Coordinated Disclosure
 
 Please allow a reasonable remediation window before public disclosure.
@@ -172,6 +186,24 @@ VENTRIX generally prioritizes issues as follows:
 | Low | Minor information exposure or hardening issue with limited practical impact |
 
 Severity may change based on exploitability, affected roles, event phase, and production exposure.
+
+## Security Invariants
+
+The following properties are treated as security invariants:
+
+- a participant cannot select or impersonate another system role through client input;
+- a participant cannot read another team's private Round 1 data;
+- unreleased scenario-resolution logic does not reach participant clients;
+- judge views do not reveal disallowed live market signals;
+- privileged staff operations require server-validated staff identity and role;
+- the service-role credential is never shipped to the browser;
+- wallet and escrow balances cannot become negative;
+- accepted offers cannot oversell remaining equity;
+- finalization is authorized, phase-gated, and safe against duplicate execution;
+- realtime messages do not independently authorize state mutations;
+- authoritative timestamps and deadlines originate from the server/database boundary.
+
+Security changes should preserve these invariants explicitly in tests and review notes.
 
 ## Security Architecture
 
